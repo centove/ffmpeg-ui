@@ -33,6 +33,12 @@ pointed at.
 - **Progress area.** A docked panel shows the current job: file name, progress
   bar (from ffmpeg's `-progress` output), speed, time remaining, an expandable
   live log, a cancel button and, for batches, queue position.
+- **Multiple streams.** Files often carry several audio (and subtitle) tracks.
+  Every input stream gets its own row in an output plan: keep or drop it,
+  reorder it, copy it or encode it with its own codec and options, and set its
+  language, title and default flag. The plan becomes `-map` arguments plus
+  per-stream specifiers (`-c:a:1`, `-b:a:1`, `-metadata:s:a:1`,
+  `-disposition:a:1`), so each audio track is handled independently.
 - **Presets.** Users build and save named presets (JSON in the user config
   directory). Starter presets ship with the app.
 
@@ -43,7 +49,8 @@ pointed at.
    runner with progress parsing. Tests run against saved ffmpeg outputs.
 2. **Projects, main window and dynamic options.** New/open/save project
    flow with the New Project dialog and recent projects list. Load the .ui layout, fill placeholders
-   from the option model, list and probe the project's source files, command preview, run a
+   from the option model, list and probe the project's source files, a streams panel listing
+   every video, audio and subtitle stream with per-stream settings, command preview, run a
    single job through the progress area.
 3. **Presets and editing.** Preset builder (save, load, edit, delete) with
    starter presets. Trim with preview, crop, rotate, audio handling.
