@@ -173,3 +173,17 @@ def test_choice_names_with_spaces():
     assert names["deep bass"] == "6" and names["vocal booster"] == "17"
     assert names["r&b"] == "15"
     assert h.option("p") is not None  # the option after the choices is still parsed
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        " T.C scale             V->V       Scale the input video.",  # 6.x style
+        " T.C. scale             V->V       Scale the input video.",  # wider flag column
+        " TSC  scale             V->V       Scale the input video.",
+    ],
+)
+def test_filter_line_variants(line):
+    legend = "Filters:\n  T.. = Timeline support\n  A = Audio input/output\n"
+    (f,) = parse_filter_list(legend + line + "\n")
+    assert f.name == "scale" and f.media == "video" and f.timeline and f.commands

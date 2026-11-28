@@ -161,7 +161,15 @@ class FilterEntry:
 
     @property
     def timeline(self) -> bool:
-        return self.flags[:1] == "T"
+        return "T" in self.flags
+
+    @property
+    def slice_threading(self) -> bool:
+        return "S" in self.flags
+
+    @property
+    def commands(self) -> bool:
+        return "C" in self.flags
 
     @property
     def is_source(self) -> bool:
@@ -316,7 +324,9 @@ def parse_format_list(text: str) -> list[FormatEntry]:
     return entries
 
 
-_FILTER_LINE = re.compile(r"^\s([T.][S.][C.])\s+(\S+)\s+(\S+)->(\S+)\s+(.*)$")
+# The flag column has grown over versions (e.g. "T.C" in 6.x), so it is matched
+# loosely and flags are looked up by letter.
+_FILTER_LINE = re.compile(r"^\s*([A-Z.]{2,6})\s+(\S+)\s+([AVN|]+)->([AVN|]+)\s+(.*)$")
 
 
 def parse_filter_list(text: str) -> list[FilterEntry]:
