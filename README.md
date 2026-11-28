@@ -90,3 +90,8 @@ See [docs/PLAN.md](docs/PLAN.md).
 2. Main window with dynamic option controls, command preview, single jobs
 3. Preset builder, plus trim, crop, rotate and audio handling
 4. Batch queue, readable errors, packaging with PyInstaller
+
+## License
+
+ffmpeg-ui is free software, licensed under the
+[GNU General Public License v3.0](LICENSE) or (at your option) any later version.
