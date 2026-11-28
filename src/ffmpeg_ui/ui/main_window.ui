@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>1100</width><height>750</height></rect>
+  </property>
+  <property name="windowTitle">
+   <string>ffmpeg-ui</string>
+  </property>
+  <widget class="QWidget" name="centralWidget">
+   <layout class="QVBoxLayout" name="centralLayout">
+    <item>
+     <layout class="QHBoxLayout" name="inputRow">
+      <item>
+       <widget class="QLabel" name="inputLabel">
+        <property name="text"><string>Input:</string></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLineEdit" name="inputPathEdit">
+        <property name="placeholderText"><string>Drop a media file here or browse…</string></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="browseInputButton">
+        <property name="text"><string>Browse…</string></property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="presetRow">
+      <item>
+       <widget class="QLabel" name="presetLabel">
+        <property name="text"><string>Preset:</string></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="presetCombo"/>
+      </item>
+      <item>
+       <widget class="QPushButton" name="savePresetButton">
+        <property name="text"><string>Save as preset…</string></property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QTabWidget" name="optionsTabs">
+      <widget class="QWidget" name="formatTab">
+       <attribute name="title"><string>Format</string></attribute>
+       <layout class="QVBoxLayout" name="formatTabLayout">
+        <item><widget class="QWidget" name="formatOptionsPlaceholder"/></item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="videoTab">
+       <attribute name="title"><string>Video</string></attribute>
+       <layout class="QVBoxLayout" name="videoTabLayout">
+        <item><widget class="QWidget" name="videoOptionsPlaceholder"/></item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="audioTab">
+       <attribute name="title"><string>Audio</string></attribute>
+       <layout class="QVBoxLayout" name="audioTabLayout">
+        <item><widget class="QWidget" name="audioOptionsPlaceholder"/></item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="filtersTab">
+       <attribute name="title"><string>Filters</string></attribute>
+       <layout class="QVBoxLayout" name="filtersTabLayout">
+        <item><widget class="QWidget" name="filterOptionsPlaceholder"/></item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+    <item>
+     <widget class="QPlainTextEdit" name="commandPreview">
+      <property name="readOnly"><bool>true</bool></property>
+      <property name="maximumHeight"><number>70</number></property>
+      <property name="placeholderText"><string>The ffmpeg command will appear here.</string></property>
+     </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="outputRow">
+      <item>
+       <widget class="QLabel" name="outputLabel">
+        <property name="text"><string>Output:</string></property>
+       </widget>
+      </item>
+      <item><widget class="QLineEdit" name="outputPathEdit"/></item>
+      <item>
+       <widget class="QPushButton" name="browseOutputButton">
+        <property name="text"><string>Browse…</string></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="startButton">
+        <property name="text"><string>Start</string></property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QDockWidget" name="progressDock">
+   <property name="windowTitle"><string>Progress</string></property>
+   <attribute name="dockWidgetArea"><number>8</number></attribute>
+   <widget class="QWidget" name="progressDockContents">
+    <layout class="QVBoxLayout" name="progressLayout">
+     <item>
+      <widget class="QLabel" name="currentJobLabel">
+       <property name="text"><string>Idle</string></property>
+      </widget>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="progressRow">
+       <item>
+        <widget class="QProgressBar" name="jobProgressBar">
+         <property name="value"><number>0</number></property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="jobStatsLabel">
+         <property name="text"><string/></property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="cancelJobButton">
+         <property name="enabled"><bool>false</bool></property>
+         <property name="text"><string>Cancel</string></property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+     <item>
+      <widget class="QLabel" name="queueStatusLabel">
+       <property name="text"><string/></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPlainTextEdit" name="jobLog">
+       <property name="readOnly"><bool>true</bool></property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+  <widget class="QMenuBar" name="menuBar">
+   <widget class="QMenu" name="menuFile">
+    <property name="title"><string>&amp;File</string></property>
+    <addaction name="actionQuit"/>
+   </widget>
+   <widget class="QMenu" name="menuSettings">
+    <property name="title"><string>&amp;Settings</string></property>
+    <addaction name="actionFFmpegInstalls"/>
+   </widget>
+   <addaction name="menuFile"/>
+   <addaction name="menuSettings"/>
+  </widget>
+  <widget class="QStatusBar" name="statusBar"/>
+  <action name="actionQuit">
+   <property name="text"><string>&amp;Quit</string></property>
+  </action>
+  <action name="actionFFmpegInstalls">
+   <property name="text"><string>ffmpeg installs…</string></property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

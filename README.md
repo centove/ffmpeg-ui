@@ -1,0 +1,92 @@
+# ffmpeg-ui
+
+A user friendly desktop GUI for [ffmpeg](https://ffmpeg.org/) that makes
+transcoding and manipulating media files easy, without needing to know
+ffmpeg's command line.
+
+> **Status:** early development. The project skeleton is in place; the
+> features below are the plan, not yet implemented.
+
+## What makes it different
+
+- **Adapts to your ffmpeg build.** The app reads what your ffmpeg supports by
+  running `ffmpeg -encoders`, `-filters`, `-h encoder=…` and friends, and
+  builds its option controls from that. You only see encoders, formats and
+  filters your build actually has.
+- **Multiple ffmpeg installs.** Point the app at different ffmpeg/ffprobe
+  binaries (system, static builds, custom builds) and switch between them.
+  Each install's capabilities are cached separately.
+- **Friendly presets.** Build a set of options once, save it as a named
+  preset, and reuse it for common tasks. Starter presets are included.
+- **Never freezes.** Probing, transcoding and batch jobs run in background
+  threads, with a progress area showing the current job, speed, time
+  remaining, a live log and a cancel button.
+- **Shows its work.** The exact ffmpeg command is always previewed, so you
+  can learn from it or copy it.
+
+## Requirements
+
+- Python 3.10 or newer
+- ffmpeg and ffprobe (any recent build; on PATH or chosen in settings)
+- PySide6 (installed from `requirements.txt`)
+
+## Getting started
+
+```bash
+git clone https://github.com/centove/ffmpeg-ui.git
+cd ffmpeg-ui
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+pip install -e .
+
+ffmpeg-ui                        # or: python -m ffmpeg_ui
+```
+
+Run the tests and linter:
+
+```bash
+pytest
+ruff check .
+```
+
+## Project layout
+
+```
+src/ffmpeg_ui/
+  app.py            Application entry point; loads the main window
+  core/             No GUI code here
+    binaries.py     Finding and managing ffmpeg/ffprobe installs
+    capabilities.py Parsing `ffmpeg -h` output into an option model
+    probe.py        Reading media file info with ffprobe
+    jobs.py         Threaded job runner and progress parsing
+  ui/               Qt Designer .ui layouts, loaded at runtime
+    main_window.ui  Static layout with placeholder containers
+  presets/          Starter presets (JSON)
+tests/              pytest suite; fixtures/ holds saved ffmpeg output
+docs/PLAN.md        Development plan
+```
+
+### How the UI is built
+
+Static parts of the interface (windows, dialogs, panels) are designed in Qt
+Designer and loaded at runtime with `QUiLoader`. Each layout contains named
+placeholder containers (for example `videoOptionsPlaceholder`), and the
+controls generated from the ffmpeg option model are inserted into them. A
+numeric range becomes a slider or spin box, a set of named values becomes a
+dropdown, and a flag becomes a checkbox.
+
+Edit `.ui` files with Qt Designer, which ships with PySide6:
+
+```bash
+pyside6-designer src/ffmpeg_ui/ui/main_window.ui
+```
+
+## Roadmap
+
+See [docs/PLAN.md](docs/PLAN.md).
+
+1. Core: ffmpeg install management, capability parser, ffprobe, threaded job runner
+2. Main window with dynamic option controls, command preview, single jobs
+3. Preset builder, plus trim, crop, rotate and audio handling
+4. Batch queue, readable errors, packaging with PyInstaller
