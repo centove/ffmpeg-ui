@@ -4,8 +4,9 @@ A user friendly desktop GUI for [ffmpeg](https://ffmpeg.org/) that makes
 transcoding and manipulating media files easy, without needing to know
 ffmpeg's command line.
 
-> **Status:** early development. The project skeleton is in place; the
-> features below are the plan, not yet implemented.
+> **Status:** early development. The core (ffmpeg installs, option parsing,
+> ffprobe, background jobs) is in place. The user interface features below
+> are still to come.
 
 ## What makes it different
 
@@ -20,6 +21,9 @@ ffmpeg's command line.
 - **Multiple ffmpeg installs.** Point the app at different ffmpeg/ffprobe
   binaries (system, static builds, custom builds) and switch between them.
   Each install's capabilities are cached separately.
+- **Multiple audio tracks.** Every audio (and subtitle) stream in a file can
+  be kept or dropped, reordered, copied or re-encoded on its own, and given
+  its own language, title and default flag.
 - **Friendly presets.** Build a set of options once, save it as a named
   preset, and reuse it for common tasks. Starter presets are included.
 - **Never freezes.** Probing, transcoding and batch jobs run in background
@@ -63,7 +67,9 @@ src/ffmpeg_ui/
     binaries.py     Finding and managing ffmpeg/ffprobe installs
     project.py      Project model (source, destination, install), saved as .ffproj
     capabilities.py Parsing `ffmpeg -h` output into an option model
+    cache.py        Per-build on-disk cache of ffmpeg help output
     probe.py        Reading media file info with ffprobe
+    command.py      Output plan (per-stream mapping and settings) to ffmpeg args
     jobs.py         Threaded job runner and progress parsing
   ui/               Qt Designer .ui layouts, loaded at runtime
     main_window.ui  Welcome page and project workspace, with placeholder containers

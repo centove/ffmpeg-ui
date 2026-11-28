@@ -25,6 +25,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
           pip install -e .
+      - name: Show ffmpeg build
+        run: |
+          ffmpeg -hide_banner -version | head -1
+          ffmpeg -hide_banner -filters | head -14
+          ffmpeg -hide_banner -encoders | head -12
+          ffmpeg -hide_banner -muxers | head -6
       - name: Lint
         run: ruff check .
       - name: Test
