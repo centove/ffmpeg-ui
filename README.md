@@ -9,6 +9,10 @@ ffmpeg's command line.
 
 ## What makes it different
 
+- **Project based.** Start a project by choosing a source directory, a
+  destination directory and the ffmpeg/ffprobe install the project is built
+  for. The source files are listed for you, outputs land in the destination,
+  and the project is saved as a `.ffproj` file you can reopen later.
 - **Adapts to your ffmpeg build.** The app reads what your ffmpeg supports by
   running `ffmpeg -encoders`, `-filters`, `-h encoder=…` and friends, and
   builds its option controls from that. You only see encoders, formats and
@@ -57,11 +61,13 @@ src/ffmpeg_ui/
   app.py            Application entry point; loads the main window
   core/             No GUI code here
     binaries.py     Finding and managing ffmpeg/ffprobe installs
+    project.py      Project model (source, destination, install), saved as .ffproj
     capabilities.py Parsing `ffmpeg -h` output into an option model
     probe.py        Reading media file info with ffprobe
     jobs.py         Threaded job runner and progress parsing
   ui/               Qt Designer .ui layouts, loaded at runtime
-    main_window.ui  Static layout with placeholder containers
+    main_window.ui  Welcome page and project workspace, with placeholder containers
+    new_project_dialog.ui  Name, source and destination dirs, ffmpeg install
   presets/          Starter presets (JSON)
 tests/              pytest suite; fixtures/ holds saved ffmpeg output
 docs/PLAN.md        Development plan
@@ -87,7 +93,7 @@ pyside6-designer src/ffmpeg_ui/ui/main_window.ui
 See [docs/PLAN.md](docs/PLAN.md).
 
 1. Core: ffmpeg install management, capability parser, ffprobe, threaded job runner
-2. Main window with dynamic option controls, command preview, single jobs
+2. Projects (new/open/save), main window with dynamic option controls, command preview, single jobs
 3. Preset builder, plus trim, crop, rotate and audio handling
 4. Batch queue, readable errors, packaging with PyInstaller
 

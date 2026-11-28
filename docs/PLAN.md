@@ -8,6 +8,13 @@ pointed at.
 
 ## Architecture
 
+- **Projects.** All work happens inside a project. A new project asks for a
+  name, a source directory, a destination directory and which registered
+  ffmpeg/ffprobe install it is built for. The main window opens on a welcome
+  page (new, open, recent projects); once a project is open it shows the
+  project details and the source files on the left and the options, command
+  preview and Start on the right. Projects are saved as `.ffproj` JSON files.
+  The project's install decides which options the UI offers.
 - **Static layout from .ui files.** Main window, dialogs and panels are
   designed in Qt Designer and loaded at runtime with `QUiLoader`. Each has
   named placeholder containers ("format options", "video options", "audio
@@ -34,8 +41,9 @@ pointed at.
 1. **Core and capability parser.** Install management, `-h` output parsing to
    an option model with per-install cache, ffprobe wrapper, threaded job
    runner with progress parsing. Tests run against saved ffmpeg outputs.
-2. **Main window and dynamic options.** Load the .ui layout, fill placeholders
-   from the option model, file drop and inspection, command preview, run a
+2. **Projects, main window and dynamic options.** New/open/save project
+   flow with the New Project dialog and recent projects list. Load the .ui layout, fill placeholders
+   from the option model, list and probe the project's source files, command preview, run a
    single job through the progress area.
 3. **Presets and editing.** Preset builder (save, load, edit, delete) with
    starter presets. Trim with preview, crop, rotate, audio handling.
