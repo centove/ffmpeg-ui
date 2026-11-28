@@ -5,8 +5,8 @@ transcoding and manipulating media files easy, without needing to know
 ffmpeg's command line.
 
 > **Status:** early development. The core (ffmpeg installs, option parsing,
-> ffprobe, background jobs) is in place; the
-> features below are the plan, not yet implemented.
+> ffprobe, background jobs) is in place. The user interface features below
+> are still to come.
 
 ## What makes it different
 
