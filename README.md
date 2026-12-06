@@ -62,7 +62,7 @@ ruff check .
 
 ```
 src/ffmpeg_ui/
-  app.py            Application entry point; loads the main window
+  app.py            Application entry point; loads the main window, wires menus
   core/             No GUI code here
     binaries.py     Finding and managing ffmpeg/ffprobe installs
     project.py      Project model (source, destination, install), saved as .ffproj
@@ -71,9 +71,11 @@ src/ffmpeg_ui/
     probe.py        Reading media file info with ffprobe
     command.py      Output plan (per-stream mapping and settings) to ffmpeg args
     jobs.py         Threaded job runner and progress parsing
+    settings.py     App preferences (default folders), saved as settings.json
   ui/               Qt Designer .ui layouts, loaded at runtime
     main_window.ui  Welcome page and project workspace, with placeholder containers
     new_project_dialog.ui  Name, source and destination dirs, ffmpeg install
+    settings_dialog.ui/.py Settings window: default folders, ffmpeg installs
   presets/          Starter presets (JSON)
 tests/              pytest suite; fixtures/ holds saved ffmpeg output
 docs/PLAN.md        Development plan

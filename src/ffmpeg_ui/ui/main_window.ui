@@ -251,6 +251,7 @@
    </widget>
    <widget class="QMenu" name="menuSettings">
     <property name="title"><string>&amp;Settings</string></property>
+    <addaction name="actionPreferences"/>
     <addaction name="actionFFmpegInstalls"/>
    </widget>
    <addaction name="menuFile"/>
@@ -274,6 +275,11 @@
   </action>
   <action name="actionQuit">
    <property name="text"><string>&amp;Quit</string></property>
+  </action>
+  <action name="actionPreferences">
+   <property name="text"><string>&amp;Preferences…</string></property>
+   <property name="shortcut"><string>Ctrl+,</string></property>
+   <property name="menuRole"><enum>QAction::PreferencesRole</enum></property>
   </action>
   <action name="actionFFmpegInstalls">
    <property name="text"><string>ffmpeg installs…</string></property>
