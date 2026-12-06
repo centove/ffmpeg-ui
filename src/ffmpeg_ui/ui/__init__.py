@@ -27,3 +27,19 @@ def load_ui(name: str, parent=None):
     if widget is None:
         raise RuntimeError(f"Failed to load {name}.ui")
     return widget
+
+
+def exec_and_delete(dialog) -> int:
+    """Run a modal dialog, then schedule it for deletion.
+
+    Dialogs are created with the main window as parent, so without this every
+    dialog ever opened stays alive (hidden) until the app quits. A pile of
+    those, holding Python callbacks and item views, crashed PySide while it
+    tore down the window at exit, which left the app running after its window
+    was closed. Read results from the Python wrapper, not the dialog's
+    widgets, after this returns.
+    """
+    try:
+        return dialog.exec()
+    finally:
+        dialog.deleteLater()

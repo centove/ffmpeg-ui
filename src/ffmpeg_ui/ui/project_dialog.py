@@ -28,7 +28,7 @@ from ffmpeg_ui.core.project import (
     scan_media_files,
 )
 from ffmpeg_ui.core.settings import AppSettings
-from ffmpeg_ui.ui import load_ui
+from ffmpeg_ui.ui import exec_and_delete, load_ui
 from ffmpeg_ui.ui.file_options_dialog import FileOptionsDialog
 
 FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN = 0, 1, 2
@@ -116,7 +116,8 @@ class ProjectDialog:
     # ------------------------------------------------------------ public API
 
     def exec(self) -> int:
-        return self.dialog.exec()
+        """Show the dialog modally. It is deleted afterwards; read results from this object."""
+        return exec_and_delete(self.dialog)
 
     def selected_install(self) -> FFmpegInstall | None:
         return self.install_combo.currentData(Qt.UserRole)

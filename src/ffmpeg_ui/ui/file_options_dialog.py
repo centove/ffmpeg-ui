@@ -37,7 +37,7 @@ from ffmpeg_ui.core.project import (
     SourceFile,
     normalize_extension,
 )
-from ffmpeg_ui.ui import load_ui
+from ffmpeg_ui.ui import exec_and_delete, load_ui
 
 SAME_AS_SOURCE = "Same as source"
 
@@ -105,7 +105,8 @@ class FileOptionsDialog:
         self._start_analysis(install, absolute_path)
 
     def exec(self) -> int:
-        return self.dialog.exec()
+        """Show the dialog modally. It is deleted afterwards; read results from this object."""
+        return exec_and_delete(self.dialog)
 
     def operation(self) -> Operation:
         return Operation(self.operation_combo.currentData())
