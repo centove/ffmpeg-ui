@@ -29,7 +29,7 @@ from ffmpeg_ui.core.project import (
 )
 from ffmpeg_ui.core.settings import AppSettings
 from ffmpeg_ui.ui import load_ui
-from ffmpeg_ui.ui.output_options_dialog import OutputOptionsDialog
+from ffmpeg_ui.ui.file_options_dialog import FileOptionsDialog
 
 FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN = 0, 1, 2
 PROJECT_FILTER = f"ffmpeg-ui projects (*{PROJECT_SUFFIX})"
@@ -74,7 +74,7 @@ class ProjectDialog:
         self.validation_label: QLabel = find(QLabel, "validationLabel")
         self.buttons: QDialogButtonBox = find(QDialogButtonBox, "buttonBox")
         self.remove_button: QPushButton = find(QPushButton, "removeFilesButton")
-        self.options_button: QPushButton = find(QPushButton, "outputOptionsButton")
+        self.options_button: QPushButton = find(QPushButton, "fileOptionsButton")
 
         header = self.files_tree.header()
         header.setStretchLastSection(False)
@@ -91,8 +91,8 @@ class ProjectDialog:
         find(QPushButton, "addFilesButton").clicked.connect(self._add_files_dialog)
         find(QPushButton, "rescanButton").clicked.connect(self.scan_source)
         self.remove_button.clicked.connect(self.remove_selected)
-        self.options_button.clicked.connect(self.edit_output_options)
-        self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_output_options())
+        self.options_button.clicked.connect(self.edit_file_options)
+        self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_file_options())
         self.files_tree.itemSelectionChanged.connect(self._update_buttons)
         self.app_settings = AppSettings.load(settings_path)
         self.files_tree.itemChanged.connect(lambda *_: self.revalidate())
@@ -213,12 +213,18 @@ class ProjectDialog:
     def selected_files(self) -> list[SourceFile]:
         return [item.data(FILE_COLUMN, Qt.UserRole) for item in self._selected_items()]
 
-    def edit_output_options(self) -> bool:
-        """Open the output options dialog for the selected files."""
+    def edit_file_options(self) -> bool:
+        """Open the File options dialog for the selected files."""
         sources = self.selected_files()
         if not sources:
             return False
-        dialog = OutputOptionsDialog(sources, self._output_path, self.dialog)
+        dialog = FileOptionsDialog(
+            sources,
+            self._output_path,
+            self.dialog,
+            install=self.selected_install(),
+            absolute_path=lambda source: self._absolute(source.path),
+        )
         dialog.exec()
         if dialog.accepted:
             self._refresh_results()

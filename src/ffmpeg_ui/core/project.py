@@ -35,7 +35,7 @@ MEDIA_EXTENSIONS = frozenset(
 )  # fmt: skip
 
 
-# Offered in the output options dialog; any other extension can be typed in.
+# Offered in the File options dialog; any other extension can be typed in.
 OUTPUT_EXTENSIONS = (
     ".mp4", ".mkv", ".mov", ".webm", ".avi", ".ts", ".m4v",
     ".mp3", ".m4a", ".aac", ".flac", ".opus", ".ogg", ".wav",

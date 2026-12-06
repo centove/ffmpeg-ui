@@ -198,3 +198,40 @@ def probe(install: FFmpegInstall, path: Path | str, timeout: float = 60) -> Medi
     except FFmpegError as exc:
         raise ProbeError(str(exc)) from exc
     return parse_probe_json(path, out)
+
+
+# --------------------------------------------------------------------------- #
+# Formatting for display
+# --------------------------------------------------------------------------- #
+
+
+def format_duration(seconds: float | None) -> str:
+    """``3725.5`` -> ``1:02:05.50``; ``65`` -> ``1:05.00``."""
+    if seconds is None:
+        return ""
+    minutes, secs = divmod(seconds, 60)
+    hours, minutes = divmod(int(minutes), 60)
+    if hours:
+        return f"{hours}:{minutes:02d}:{secs:05.2f}"
+    return f"{minutes}:{secs:05.2f}"
+
+
+def format_size(size: int | None) -> str:
+    """Bytes in binary units: ``1536`` -> ``1.5 KiB``."""
+    if size is None:
+        return ""
+    value = float(size)
+    for unit in ("bytes", "KiB", "MiB", "GiB"):
+        if value < 1024 or unit == "GiB":
+            return f"{int(value)} bytes" if unit == "bytes" else f"{value:.1f} {unit}"
+        value /= 1024
+    return ""  # not reached
+
+
+def format_bit_rate(bit_rate: int | None) -> str:
+    """``128000`` -> ``128 kb/s``; ``4500000`` -> ``4.5 Mb/s``."""
+    if bit_rate is None:
+        return ""
+    if bit_rate >= 1_000_000:
+        return f"{bit_rate / 1_000_000:.3g} Mb/s"
+    return f"{bit_rate / 1000:.4g} kb/s"

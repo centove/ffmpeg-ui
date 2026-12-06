@@ -181,7 +181,7 @@ class FilterEntry:
 
     @property
     def media(self) -> str:
-        """"video", "audio", "mixed" or "dynamic", based on the pads."""
+        """ "video", "audio", "mixed" or "dynamic", based on the pads."""
         pads = (self.inputs + self.outputs).replace("|", "")
         if not pads or "N" in pads:
             return "dynamic"
