@@ -1,9 +1,10 @@
+import json
 from pathlib import Path
 
 import pytest
 
 from ffmpeg_ui.core.binaries import FFmpegInstall
-from ffmpeg_ui.core.project import Project
+from ffmpeg_ui.core.project import Operation, Project, SourceFile, scan_media_files
 
 
 @pytest.fixture
@@ -34,3 +35,63 @@ def test_newer_format_is_rejected(project: Project):
     data = project.to_dict() | {"format_version": 99}
     with pytest.raises(ValueError):
         Project.from_dict(data)
+
+
+def test_files_round_trip_with_operation(project: Project, tmp_path: Path):
+    (project.source_dir / "a.mkv").write_text("")
+    project.add_file(project.source_dir / "a.mkv")
+    project.add_file("sub/b.mp4")
+    saved = project.save(tmp_path / "demo.ffproj")
+    loaded = Project.load(saved)
+    assert [f.path for f in loaded.files] == [Path("a.mkv"), Path("sub/b.mp4")]
+    assert all(f.operation is Operation.TRANSCODE for f in loaded.files)
+    assert json.loads(saved.read_text())["files"][1] == {
+        "path": "sub/b.mp4",
+        "operation": "transcode",
+        "options": {},
+    }
+
+
+def test_add_file_skips_duplicates_and_keeps_outside_paths(project: Project, tmp_path: Path):
+    first = project.add_file(project.source_dir / "a.mkv")
+    assert project.add_file("a.mkv") is first
+    outside = tmp_path / "elsewhere" / "c.mov"
+    project.add_file(outside)
+    assert [f.path for f in project.files] == [Path("a.mkv"), outside]
+    assert project.absolute_path(project.files[1]) == outside
+    assert project.output_path(project.files[1]) == project.destination_dir / "c.mov"
+
+
+def test_output_path_mirrors_source_layout(project: Project):
+    source = SourceFile(Path("season 1/ep01.mkv"))
+    assert project.output_path(source) == project.destination_dir / "season 1" / "ep01.mkv"
+
+
+def test_missing_files(project: Project):
+    (project.source_dir / "here.mp4").write_text("")
+    project.add_file("here.mp4")
+    project.add_file("gone.mp4")
+    assert [f.path.name for f in project.missing_files()] == ["gone.mp4"]
+
+
+def test_version_1_project_loads_without_files(project: Project):
+    data = project.to_dict()
+    del data["files"]
+    data["format_version"] = 1
+    assert Project.from_dict(data).files == []
+
+
+def test_load_rejects_garbage(tmp_path: Path):
+    bad = tmp_path / "bad.ffproj"
+    bad.write_text("{}")
+    with pytest.raises(ValueError):
+        Project.load(bad)
+
+
+def test_scan_media_files(tmp_path: Path):
+    for name in ("b.MKV", "a.mp3", "notes.txt", "sub/c.mp4", ".hidden/d.mp4", ".e.mp4"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("")
+    assert scan_media_files(tmp_path) == [Path("a.mp3"), Path("b.MKV"), Path("sub/c.mp4")]
+    assert scan_media_files(tmp_path, recursive=False) == [Path("a.mp3"), Path("b.MKV")]
+    assert scan_media_files(tmp_path / "missing") == []

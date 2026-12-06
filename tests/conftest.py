@@ -17,6 +17,17 @@ requires_ffmpeg = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def config_dir(tmp_path_factory, monkeypatch):
+    """Keep every test away from the real user config directory."""
+    from ffmpeg_ui.core import binaries, settings
+
+    path = tmp_path_factory.mktemp("config")
+    monkeypatch.setattr(binaries, "default_registry_path", lambda: path / "installs.json")
+    monkeypatch.setattr(settings, "default_settings_path", lambda: path / "settings.json")
+    return path
+
+
 def fixture_text(name: str, build: Path = FFMPEG_61) -> str:
     return (build / name).read_text(encoding="utf-8")
 
