@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from ffmpeg_ui.core.binaries import FFmpegError, FFmpegInstall, InstallRegistry
 from ffmpeg_ui.core.settings import AppSettings
-from ffmpeg_ui.ui import load_ui
+from ffmpeg_ui.ui import exec_and_delete, load_ui
 
 GENERAL_TAB = "generalTab"
 INSTALLS_TAB = "installsTab"
@@ -88,7 +88,8 @@ class SettingsDialog:
             self.tabs.setCurrentWidget(tab)
 
     def exec(self) -> int:
-        return self.dialog.exec()
+        """Show the dialog modally. It is deleted afterwards; read results from this object."""
+        return exec_and_delete(self.dialog)
 
     def accept(self) -> None:
         self.settings.default_source_dir = self.source_edit.text().strip()
