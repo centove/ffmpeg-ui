@@ -10,8 +10,9 @@ from ffmpeg_ui.core.binaries import FFmpegInstall, InstallRegistry
 from ffmpeg_ui.core.project import Operation, Project
 from ffmpeg_ui.core.settings import AppSettings
 from ffmpeg_ui.ui import main_window as main_window_module
-from ffmpeg_ui.ui.main_window import PROJECT_PAGE, WELCOME_PAGE
-from ffmpeg_ui.ui.project_dialog import FILE_COLUMN, ProjectDialog
+from ffmpeg_ui.ui.main_window import PROJECT_PAGE, STATUS_COLUMN, WELCOME_PAGE
+from ffmpeg_ui.ui.output_options_dialog import SAME_AS_SOURCE, OutputOptionsDialog
+from ffmpeg_ui.ui.project_dialog import DESTINATION_COLUMN, FILE_COLUMN, ProjectDialog
 
 
 @pytest.fixture
@@ -141,7 +142,7 @@ def test_open_project_from_menu_and_recent_list(qtbot, monkeypatch, installs, me
     controller = window.projects
     assert controller.project == project and controller.project_path == path
     tree = controller.files_tree
-    assert [tree.topLevelItem(i).text(3) for i in range(2)] == ["", "Missing"]
+    assert [tree.topLevelItem(i).text(STATUS_COLUMN) for i in range(2)] == ["", "Missing"]
     assert "1 source file(s) not found." in window.statusBar().currentMessage()
 
     # A fresh window lists it under recent projects and opens it from there.
@@ -191,3 +192,82 @@ def test_project_settings_edits_and_saves(qtbot, monkeypatch, installs, media, t
     assert saved.name == "Renamed"
     assert [f.path.as_posix() for f in saved.files] == ["a.mp4", "b.mkv", "extras/c.mov"]
     assert window.findChild(QLabel, "projectNameValue").text() == "Renamed"
+
+
+def destinations(tree) -> list[str]:
+    return [tree.topLevelItem(i).text(2) for i in range(tree.topLevelItemCount())]
+
+
+def test_file_list_shows_destination(qtbot, installs, defaults, tmp_path):
+    dialog = ProjectDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert destinations(dialog.files_tree) == ["a.mp4", "b.mkv", "extras/c.mov"]
+    item = dialog.files_tree.topLevelItem(2)
+    assert item.toolTip(DESTINATION_COLUMN) == str(tmp_path / "out" / "extras" / "c.mov")
+    dialog.destination_edit.setText(str(tmp_path / "elsewhere"))
+    assert item.toolTip(DESTINATION_COLUMN) == str(tmp_path / "elsewhere" / "extras" / "c.mov")
+
+
+def test_output_options_dialog(qtbot, tmp_path):
+    from ffmpeg_ui.core.project import SourceFile
+
+    sources = [SourceFile(Path("a.avi")), SourceFile(Path("sub/b.mov"), output_extension=".webm")]
+    dialog = OutputOptionsDialog(
+        sources, lambda s: tmp_path / s.path.with_suffix(s.output_extension or s.path.suffix)
+    )
+    qtbot.addWidget(dialog.dialog)
+    assert dialog.extension_combo.currentText() == SAME_AS_SOURCE
+    assert dialog.destination_label.text().startswith(str(tmp_path / "a.avi"))
+    dialog.extension_combo.setEditText("MKV")
+    assert dialog.destination_label.text().startswith(str(tmp_path / "a.mkv"))
+    dialog.accept()
+    assert [s.output_extension for s in sources] == [".mkv", ".mkv"]
+
+    single = OutputOptionsDialog([sources[1]], lambda s: Path(s.path))
+    qtbot.addWidget(single.dialog)
+    assert single.extension_combo.currentText() == ".mkv"
+    single.extension_combo.setCurrentIndex(0)
+    single.accept()
+    assert sources[1].output_extension == ""
+
+
+def test_new_project_output_options_apply_to_selection(qtbot, monkeypatch, installs, defaults):
+    def choose_mkv(self):
+        self.set_extension(".mkv")
+        self.accept()
+
+    monkeypatch.setattr(OutputOptionsDialog, "exec", choose_mkv)
+    dialog = ProjectDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert not dialog.options_button.isEnabled()
+    dialog.files_tree.topLevelItem(0).setSelected(True)
+    dialog.files_tree.topLevelItem(2).setSelected(True)
+    assert dialog.options_button.isEnabled()
+    dialog.options_button.click()
+    assert destinations(dialog.files_tree) == ["a.mkv", "b.mkv", "extras/c.mkv"]
+    dialog.accept()
+    saved = Project.load(dialog.project_path)
+    assert [f.output_extension for f in saved.files] == [".mkv", "", ".mkv"]
+
+
+def test_main_window_output_options_saves(qtbot, monkeypatch, installs, media, tmp_path):
+    project = Project("Trip", media, tmp_path / "out", installs[0])
+    project.add_file("a.mp4")
+    project.add_file("extras/c.mov")
+    path = project.save(tmp_path / "trip.ffproj")
+    window = load_main_window()
+    qtbot.addWidget(window)
+    controller = window.projects
+    controller.open_path(path)
+    assert destinations(controller.files_tree) == ["a.mp4", "extras/c.mov"]
+    assert not controller.options_button.isEnabled()
+
+    def choose_webm(self):
+        self.set_extension("webm")
+        self.accept()
+
+    monkeypatch.setattr(OutputOptionsDialog, "exec", choose_webm)
+    controller.files_tree.topLevelItem(1).setSelected(True)
+    controller.options_button.click()
+    assert destinations(controller.files_tree) == ["a.mp4", "extras/c.webm"]
+    assert [f.output_extension for f in Project.load(path).files] == ["", ".webm"]

@@ -109,9 +109,25 @@
               <property name="rootIsDecorated"><bool>false</bool></property>
               <column><property name="text"><string>File</string></property></column>
               <column><property name="text"><string>Operation</string></property></column>
+              <column><property name="text"><string>Destination</string></property></column>
               <column><property name="text"><string>Duration</string></property></column>
               <column><property name="text"><string>Status</string></property></column>
              </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="sourceFilesButtons">
+              <item>
+               <widget class="QPushButton" name="fileOutputOptionsButton">
+                <property name="text"><string>Output options…</string></property>
+                <property name="toolTip"><string>Choose the operation and output format for the selected files. You can also double click a file.</string></property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="sourceFilesButtonsSpacer">
+                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+               </spacer>
+              </item>
+             </layout>
             </item>
            </layout>
           </widget>

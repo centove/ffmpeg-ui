@@ -23,15 +23,15 @@ from PySide6.QtWidgets import (
 from ffmpeg_ui.core.binaries import FFmpegInstall, InstallRegistry
 from ffmpeg_ui.core.project import (
     PROJECT_SUFFIX,
-    Operation,
     Project,
     SourceFile,
     scan_media_files,
 )
 from ffmpeg_ui.core.settings import AppSettings
 from ffmpeg_ui.ui import load_ui
+from ffmpeg_ui.ui.output_options_dialog import OutputOptionsDialog
 
-FILE_COLUMN, OPERATION_COLUMN = 0, 1
+FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN = 0, 1, 2
 PROJECT_FILTER = f"ffmpeg-ui projects (*{PROJECT_SUFFIX})"
 
 
@@ -74,11 +74,13 @@ class ProjectDialog:
         self.validation_label: QLabel = find(QLabel, "validationLabel")
         self.buttons: QDialogButtonBox = find(QDialogButtonBox, "buttonBox")
         self.remove_button: QPushButton = find(QPushButton, "removeFilesButton")
+        self.options_button: QPushButton = find(QPushButton, "outputOptionsButton")
 
         header = self.files_tree.header()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(FILE_COLUMN, QHeaderView.Stretch)
         header.setSectionResizeMode(OPERATION_COLUMN, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(DESTINATION_COLUMN, QHeaderView.Stretch)
 
         find(QPushButton, "browseSourceButton").clicked.connect(self._browse_source)
         find(QPushButton, "browseDestinationButton").clicked.connect(
@@ -89,6 +91,8 @@ class ProjectDialog:
         find(QPushButton, "addFilesButton").clicked.connect(self._add_files_dialog)
         find(QPushButton, "rescanButton").clicked.connect(self.scan_source)
         self.remove_button.clicked.connect(self.remove_selected)
+        self.options_button.clicked.connect(self.edit_output_options)
+        self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_output_options())
         self.files_tree.itemSelectionChanged.connect(self._update_buttons)
         self.files_tree.itemChanged.connect(lambda *_: self.revalidate())
 
@@ -123,11 +127,7 @@ class ProjectDialog:
             item = self.files_tree.topLevelItem(i)
             if item.checkState(FILE_COLUMN) != Qt.Checked:
                 continue
-            source: SourceFile = item.data(FILE_COLUMN, Qt.UserRole)
-            combo = self.files_tree.itemWidget(item, OPERATION_COLUMN)
-            if combo is not None:
-                source.operation = Operation(combo.currentData())
-            result.append(source)
+            result.append(item.data(FILE_COLUMN, Qt.UserRole))
         return result
 
     def build_project(self) -> Project | None:
@@ -200,18 +200,28 @@ class ProjectDialog:
             existing = self.files_tree.topLevelItem(i)
             if existing.data(FILE_COLUMN, Qt.UserRole).path == source.path:
                 return None
-        item = QTreeWidgetItem([source.path.as_posix(), ""])
+        item = QTreeWidgetItem([source.path.as_posix(), "", ""])
         item.setData(FILE_COLUMN, Qt.UserRole, source)
         item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
         item.setCheckState(FILE_COLUMN, Qt.Checked if checked else Qt.Unchecked)
         item.setToolTip(FILE_COLUMN, str(self._absolute(source.path)))
+        self._show_result(item)
         self.files_tree.addTopLevelItem(item)
-        combo = QComboBox()
-        for op in Operation:
-            combo.addItem(op.label, op.value)
-        combo.setCurrentIndex(combo.findData(source.operation.value))
-        self.files_tree.setItemWidget(item, OPERATION_COLUMN, combo)
         return item
+
+    def selected_files(self) -> list[SourceFile]:
+        return [item.data(FILE_COLUMN, Qt.UserRole) for item in self._selected_items()]
+
+    def edit_output_options(self) -> bool:
+        """Open the output options dialog for the selected files."""
+        sources = self.selected_files()
+        if not sources:
+            return False
+        dialog = OutputOptionsDialog(sources, self._output_path, self.dialog)
+        dialog.exec()
+        if dialog.accepted:
+            self._refresh_results()
+        return dialog.accepted
 
     def scan_source(self) -> int:
         """Add every media file of the source directory. Returns how many were added."""
@@ -256,7 +266,11 @@ class ProjectDialog:
         self._scanned_dir = project.source_dir
         self._fill_installs(project.install)
         for source in project.files:
-            self.add_file(SourceFile(source.path, source.operation, dict(source.options)))
+            self.add_file(
+                SourceFile(
+                    source.path, source.operation, source.output_extension, dict(source.options)
+                )
+            )
 
     def _fill_installs(self, select: FFmpegInstall | None = None) -> None:
         registry = InstallRegistry.load(self.registry_path)
@@ -284,6 +298,41 @@ class ProjectDialog:
         self.install_combo.blockSignals(False)
         self.revalidate()
 
+    def _selected_items(self) -> list[QTreeWidgetItem]:
+        # Keep list order, whatever order the rows were selected in.
+        items = self.files_tree.selectedItems()
+        return sorted(items, key=self.files_tree.indexOfTopLevelItem)
+
+    def _output_path(self, source: SourceFile) -> Path:
+        project = Project(
+            "",
+            Path(self.source_edit.text().strip()),
+            Path(self.destination_edit.text().strip()),
+            FFmpegInstall(Path()),
+        )
+        return project.output_path(source)
+
+    def _show_result(self, item: QTreeWidgetItem) -> None:
+        """Fill the Operation and Destination columns of a row from its source file."""
+        source: SourceFile = item.data(FILE_COLUMN, Qt.UserRole)
+        output = self._output_path(source)
+        destination = Path(self.destination_edit.text().strip())
+        try:
+            shown = output.relative_to(destination).as_posix()
+        except ValueError:
+            shown = str(output)
+        item.setText(OPERATION_COLUMN, source.operation.label)
+        item.setText(DESTINATION_COLUMN, shown)
+        item.setToolTip(DESTINATION_COLUMN, str(output))
+
+    def _refresh_results(self) -> None:
+        self.files_tree.blockSignals(True)
+        try:
+            for i in range(self.files_tree.topLevelItemCount()):
+                self._show_result(self.files_tree.topLevelItem(i))
+        finally:
+            self.files_tree.blockSignals(False)
+
     def _absolute(self, path: Path) -> Path:
         return path if path.is_absolute() else Path(self.source_edit.text().strip()) / path
 
@@ -295,6 +344,7 @@ class ProjectDialog:
     def _fields_changed(self) -> None:
         if not self._project_file_touched and self.editing is None:
             self.project_file_edit.setText(str(self._default_project_file()))
+        self._refresh_results()
         self.revalidate()
 
     def _project_file_edited(self, text: str) -> None:
@@ -359,7 +409,9 @@ class ProjectDialog:
         self._fill_installs(self.selected_install())
 
     def _update_buttons(self) -> None:
-        self.remove_button.setEnabled(bool(self.files_tree.selectedItems()))
+        selected = bool(self.files_tree.selectedItems())
+        self.remove_button.setEnabled(selected)
+        self.options_button.setEnabled(selected)
 
     def _update_count(self) -> None:
         total = self.files_tree.topLevelItemCount()

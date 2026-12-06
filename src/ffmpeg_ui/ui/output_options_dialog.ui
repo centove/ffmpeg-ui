@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>OutputOptionsDialog</class>
+ <widget class="QDialog" name="OutputOptionsDialog">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>520</width><height>200</height></rect>
+  </property>
+  <property name="windowTitle"><string>Output options</string></property>
+  <layout class="QVBoxLayout" name="dialogLayout">
+   <item>
+    <layout class="QFormLayout" name="optionsForm">
+     <item row="0" column="0">
+      <widget class="QLabel" name="filesTitle"><property name="text"><string>Source:</string></property></widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLabel" name="filesValue"><property name="wordWrap"><bool>true</bool></property></widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="operationLabel"><property name="text"><string>Operation:</string></property></widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QComboBox" name="operationCombo"/>
+     </item>
+     <item row="2" column="0">
+      <widget class="QLabel" name="extensionLabel"><property name="text"><string>Output format:</string></property></widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QComboBox" name="extensionCombo">
+       <property name="editable"><bool>true</bool></property>
+       <property name="insertPolicy"><enum>QComboBox::NoInsert</enum></property>
+       <property name="toolTip"><string>The extension of the result. ffmpeg picks the container from it. Type any extension your ffmpeg can write.</string></property>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="destinationTitle"><property name="text"><string>Destination:</string></property></widget>
+     </item>
+     <item row="3" column="1">
+      <widget class="QLabel" name="destinationValue">
+       <property name="wordWrap"><bool>true</bool></property>
+       <property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <spacer name="bottomSpacer">
+     <property name="orientation"><enum>Qt::Vertical</enum></property>
+    </spacer>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -4,7 +4,13 @@ from pathlib import Path
 import pytest
 
 from ffmpeg_ui.core.binaries import FFmpegInstall
-from ffmpeg_ui.core.project import Operation, Project, SourceFile, scan_media_files
+from ffmpeg_ui.core.project import (
+    Operation,
+    Project,
+    SourceFile,
+    normalize_extension,
+    scan_media_files,
+)
 
 
 @pytest.fixture
@@ -48,6 +54,7 @@ def test_files_round_trip_with_operation(project: Project, tmp_path: Path):
     assert json.loads(saved.read_text())["files"][1] == {
         "path": "sub/b.mp4",
         "operation": "transcode",
+        "output_extension": "",
         "options": {},
     }
 
@@ -95,3 +102,17 @@ def test_scan_media_files(tmp_path: Path):
     assert scan_media_files(tmp_path) == [Path("a.mp3"), Path("b.MKV"), Path("sub/c.mp4")]
     assert scan_media_files(tmp_path, recursive=False) == [Path("a.mp3"), Path("b.MKV")]
     assert scan_media_files(tmp_path / "missing") == []
+
+
+def test_output_extension_changes_output_path(project: Project, tmp_path: Path):
+    source = project.add_file("season 1/ep01.avi")
+    source.output_extension = ".mkv"
+    assert project.output_path(source) == project.destination_dir / "season 1" / "ep01.mkv"
+    saved = Project.load(project.save(tmp_path / "p"))
+    assert saved.files[0].output_extension == ".mkv"
+
+
+@pytest.mark.parametrize(("text", "expected"), [("MP4", ".mp4"), (" .mkv ", ".mkv"), ("", "")])
+def test_normalize_extension(text, expected):
+    assert normalize_extension(text) == expected
+    assert SourceFile(Path("a"), output_extension=text).output_extension == expected

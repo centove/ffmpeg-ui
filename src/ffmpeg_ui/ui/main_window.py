@@ -21,12 +21,13 @@ from PySide6.QtWidgets import (
 )
 
 from ffmpeg_ui import __version__
-from ffmpeg_ui.core.project import Project
+from ffmpeg_ui.core.project import Project, SourceFile
 from ffmpeg_ui.core.settings import AppSettings
+from ffmpeg_ui.ui.output_options_dialog import OutputOptionsDialog
 from ffmpeg_ui.ui.project_dialog import PROJECT_FILTER, ProjectDialog
 
 WELCOME_PAGE, PROJECT_PAGE = 0, 1
-FILE_COLUMN, OPERATION_COLUMN, DURATION_COLUMN, STATUS_COLUMN = range(4)
+FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN, DURATION_COLUMN, STATUS_COLUMN = range(5)
 
 
 class ProjectController(QObject):
@@ -51,10 +52,12 @@ class ProjectController(QObject):
         self.recent_list: QListWidget = find(QListWidget, "recentProjectsList")
         self.save_action: QAction = find(QAction, "actionSaveProject")
         self.settings_action: QAction = find(QAction, "actionProjectSettings")
+        self.options_button: QPushButton = find(QPushButton, "fileOutputOptionsButton")
 
         header = self.files_tree.header()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(FILE_COLUMN, QHeaderView.Stretch)
+        header.setSectionResizeMode(DESTINATION_COLUMN, QHeaderView.Stretch)
         for column in (OPERATION_COLUMN, DURATION_COLUMN, STATUS_COLUMN):
             header.setSectionResizeMode(column, QHeaderView.ResizeToContents)
 
@@ -64,6 +67,9 @@ class ProjectController(QObject):
         self.settings_action.triggered.connect(self.edit_project)
         find(QPushButton, "newProjectButton").clicked.connect(self.new_project)
         find(QPushButton, "openProjectButton").clicked.connect(self.open_project_dialog)
+        self.options_button.clicked.connect(self.edit_output_options)
+        self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_output_options())
+        self.files_tree.itemSelectionChanged.connect(self._update_actions)
         self.recent_list.itemActivated.connect(
             lambda item: self.open_path(Path(item.data(Qt.UserRole)))
         )
@@ -124,6 +130,22 @@ class ProjectController(QObject):
         self.show_project(self.project, self.project_path)
         return self.save_project()
 
+    def edit_output_options(self) -> bool:
+        """Edit the operation and output format of the selected files, then save."""
+        if self.project is None:
+            return False
+        items = sorted(self.files_tree.selectedItems(), key=self.files_tree.indexOfTopLevelItem)
+        sources = [item.data(FILE_COLUMN, Qt.UserRole) for item in items]
+        if not sources:
+            return False
+        dialog = OutputOptionsDialog(sources, self.project.output_path, self.window)
+        dialog.exec()
+        if not dialog.accepted:
+            return False
+        for item in items:
+            self._show_result(item)
+        return self.save_project()
+
     # ------------------------------------------------------------- display
 
     def show_project(self, project: Project, path: Path | None) -> None:
@@ -173,18 +195,29 @@ class ProjectController(QObject):
         self.files_tree.clear()
         for source in self.project.files:
             exists = self.project.absolute_path(source).is_file()
-            item = QTreeWidgetItem(
-                [source.path.as_posix(), source.operation.label, "", "" if exists else "Missing"]
-            )
+            item = QTreeWidgetItem([source.path.as_posix(), "", "", "", ""])
+            item.setText(STATUS_COLUMN, "" if exists else "Missing")
             item.setData(FILE_COLUMN, Qt.UserRole, source)
             item.setToolTip(FILE_COLUMN, str(self.project.absolute_path(source)))
-            item.setToolTip(OPERATION_COLUMN, f"Output: {self.project.output_path(source)}")
+            self._show_result(item)
             self.files_tree.addTopLevelItem(item)
+
+    def _show_result(self, item: QTreeWidgetItem) -> None:
+        source: SourceFile = item.data(FILE_COLUMN, Qt.UserRole)
+        output = self.project.output_path(source)
+        try:
+            shown = output.relative_to(self.project.destination_dir).as_posix()
+        except ValueError:
+            shown = str(output)
+        item.setText(OPERATION_COLUMN, source.operation.label)
+        item.setText(DESTINATION_COLUMN, shown)
+        item.setToolTip(DESTINATION_COLUMN, str(output))
 
     def _update_actions(self) -> None:
         has_project = self.project is not None
         self.save_action.setEnabled(has_project)
         self.settings_action.setEnabled(has_project)
+        self.options_button.setEnabled(has_project and bool(self.files_tree.selectedItems()))
 
     def _remember(self, path: Path) -> None:
         settings = AppSettings.load(self.settings_path)
