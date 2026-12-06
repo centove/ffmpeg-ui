@@ -60,7 +60,7 @@ class ProjectDialog:
         self.project_path: Path | None = None
         self.accepted = False  # True once OK has been pressed and the project is valid
         self._project_file_touched = False
-        self._scanned_dir: Path | None = None
+        self._current_source: Path | None = None
 
         self.dialog: QDialog = load_ui("new_project_dialog", parent)
         find = self.dialog.findChild
@@ -94,6 +94,7 @@ class ProjectDialog:
         self.options_button.clicked.connect(self.edit_output_options)
         self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_output_options())
         self.files_tree.itemSelectionChanged.connect(self._update_buttons)
+        self.app_settings = AppSettings.load(settings_path)
         self.files_tree.itemChanged.connect(lambda *_: self.revalidate())
 
         self.source_edit.editingFinished.connect(self._source_changed)
@@ -226,7 +227,7 @@ class ProjectDialog:
     def scan_source(self) -> int:
         """Add every media file of the source directory. Returns how many were added."""
         source_dir = Path(self.source_edit.text().strip())
-        self._scanned_dir = source_dir
+        self._current_source = source_dir
         added = 0
         self.files_tree.blockSignals(True)
         try:
@@ -246,14 +247,15 @@ class ProjectDialog:
     # ----------------------------------------------------------------- private
 
     def _prefill_new(self) -> None:
-        settings = AppSettings.load(self.settings_path)
-        self.source_edit.setText(settings.default_source_dir)
-        self.destination_edit.setText(settings.default_destination_dir)
+        self.source_edit.setText(self.app_settings.default_source_dir)
+        self.destination_edit.setText(self.app_settings.default_destination_dir)
         self._fill_installs()
-        if self.source_edit.text().strip():
-            self.scan_source()
-            name = Path(self.source_edit.text().strip()).name
-            self.name_edit.setText(name)
+        source = self.source_edit.text().strip()
+        if source:
+            self._current_source = Path(source)
+            self.name_edit.setText(Path(source).name)
+            if self.app_settings.scan_source_on_select:
+                self.scan_source()
 
     def _prefill_from(self, project: Project) -> None:
         self.dialog.setWindowTitle("Project settings")
@@ -263,7 +265,7 @@ class ProjectDialog:
         self.name_edit.setText(project.name)
         self.source_edit.setText(str(project.source_dir))
         self.destination_edit.setText(str(project.destination_dir))
-        self._scanned_dir = project.source_dir
+        self._current_source = project.source_dir
         self._fill_installs(project.install)
         for source in project.files:
             self.add_file(
@@ -352,7 +354,7 @@ class ProjectDialog:
 
     def _source_changed(self) -> None:
         text = self.source_edit.text().strip()
-        if not text or Path(text) == self._scanned_dir:
+        if not text or Path(text) == self._current_source:
             return
         # Files listed relative to the old source directory no longer apply.
         rows = [self.files_tree.topLevelItem(i) for i in range(self.files_tree.topLevelItemCount())]
@@ -360,10 +362,14 @@ class ProjectDialog:
             if not item.data(FILE_COLUMN, Qt.UserRole).path.is_absolute():
                 self.files_tree.takeTopLevelItem(self.files_tree.indexOfTopLevelItem(item))
         if not self.name_edit.text().strip() or (
-            self._scanned_dir is not None and self.name_edit.text() == self._scanned_dir.name
+            self._current_source is not None and self.name_edit.text() == self._current_source.name
         ):
             self.name_edit.setText(Path(text).name)
-        self.scan_source()
+        self._current_source = Path(text)
+        if self.app_settings.scan_source_on_select:
+            self.scan_source()
+        else:
+            self.revalidate()
 
     def _browse_source(self) -> None:
         if self._browse_dir(self.source_edit, "Source directory"):

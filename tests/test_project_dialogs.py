@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QDialogButtonBox, QFileDialog, QLabel, QMessageBox
+from PySide6.QtWidgets import QDialogButtonBox, QFileDialog, QLabel, QMessageBox, QPushButton
 
 from ffmpeg_ui.app import load_main_window
 from ffmpeg_ui.core.binaries import FFmpegInstall, InstallRegistry
@@ -42,8 +42,11 @@ def installs(tmp_path: Path) -> tuple[FFmpegInstall, FFmpegInstall]:
 
 @pytest.fixture
 def defaults(media: Path, tmp_path: Path) -> AppSettings:
+    """Settings defaults, with scanning the source folder on selection turned on."""
     settings = AppSettings(
-        default_source_dir=str(media), default_destination_dir=str(tmp_path / "out")
+        default_source_dir=str(media),
+        default_destination_dir=str(tmp_path / "out"),
+        scan_source_on_select=True,
     )
     settings.save()
     return settings
@@ -271,3 +274,33 @@ def test_main_window_output_options_saves(qtbot, monkeypatch, installs, media, t
     controller.options_button.click()
     assert destinations(controller.files_tree) == ["a.mp4", "extras/c.webm"]
     assert [f.output_extension for f in Project.load(path).files] == ["", ".webm"]
+
+
+def test_source_is_not_scanned_by_default(qtbot, installs, defaults, media):
+    defaults.scan_source_on_select = False
+    defaults.save()
+    dialog = ProjectDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert dialog.name_edit.text() == "Holiday"
+    assert file_names(dialog) == []
+    assert not ok_enabled(dialog)
+
+    dialog.source_edit.setText(str(media / "extras"))
+    dialog.source_edit.editingFinished.emit()
+    assert file_names(dialog) == [] and dialog.name_edit.text() == "extras"
+
+    dialog.dialog.findChild(QPushButton, "rescanButton").click()
+    assert file_names(dialog) == ["c.mov"]
+    assert ok_enabled(dialog)
+
+
+def test_scan_preference_in_settings_window(qtbot):
+    from ffmpeg_ui.ui.settings_dialog import SettingsDialog
+
+    assert AppSettings().scan_source_on_select is False
+    dialog = SettingsDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert not dialog.scan_check.isChecked()
+    dialog.scan_check.setChecked(True)
+    dialog.accept()
+    assert AppSettings.load().scan_source_on_select is True
