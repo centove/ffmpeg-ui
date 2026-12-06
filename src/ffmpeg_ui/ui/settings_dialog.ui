@@ -37,6 +37,12 @@
            </item>
           </layout>
          </item>
+         <item row="2" column="1">
+          <widget class="QCheckBox" name="scanSourceCheck">
+           <property name="text"><string>Add all media files when a source folder is chosen</string></property>
+           <property name="toolTip"><string>When off, the New Project file list starts empty. Use Add files… or Scan source directory to fill it.</string></property>
+          </widget>
+         </item>
         </layout>
        </item>
        <item>

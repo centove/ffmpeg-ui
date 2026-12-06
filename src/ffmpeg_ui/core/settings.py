@@ -27,6 +27,8 @@ class AppSettings:
     # Folders suggested when a new project is created. Empty means no suggestion.
     default_source_dir: str = ""
     default_destination_dir: str = ""
+    # Fill a new project's file list from its source folder as soon as one is chosen.
+    scan_source_on_select: bool = False
     # Project files opened or created most recently, newest first.
     recent_projects: list[str] = field(default_factory=list)
 

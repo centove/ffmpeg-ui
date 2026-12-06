@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -50,6 +51,7 @@ class SettingsDialog:
         self.tabs: QTabWidget = find(QTabWidget, "settingsTabs")
         self.source_edit: QLineEdit = find(QLineEdit, "defaultSourceEdit")
         self.destination_edit: QLineEdit = find(QLineEdit, "defaultDestinationEdit")
+        self.scan_check: QCheckBox = find(QCheckBox, "scanSourceCheck")
         self.installs_list: QListWidget = find(QListWidget, "installsList")
         self.details_label: QLabel = find(QLabel, "installDetailsLabel")
         self.remove_button: QPushButton = find(QPushButton, "removeInstallButton")
@@ -73,6 +75,7 @@ class SettingsDialog:
 
         self.source_edit.setText(self.settings.default_source_dir)
         self.destination_edit.setText(self.settings.default_destination_dir)
+        self.scan_check.setChecked(self.settings.scan_source_on_select)
         if not self.registry.installs:
             self.registry.discover()
         self._refresh_installs()
@@ -90,6 +93,7 @@ class SettingsDialog:
     def accept(self) -> None:
         self.settings.default_source_dir = self.source_edit.text().strip()
         self.settings.default_destination_dir = self.destination_edit.text().strip()
+        self.settings.scan_source_on_select = self.scan_check.isChecked()
         try:
             self.settings.save(self.settings_path)
             self.registry.save()

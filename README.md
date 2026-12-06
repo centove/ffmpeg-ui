@@ -74,7 +74,7 @@ src/ffmpeg_ui/
     probe.py        Reading media file info with ffprobe
     command.py      Output plan (per-stream mapping and settings) to ffmpeg args
     jobs.py         Threaded job runner and progress parsing
-    settings.py     App preferences (default folders, recent projects), saved as settings.json
+    settings.py     App preferences (default folders, scan on select, recent projects)
   ui/               Qt Designer .ui layouts, loaded at runtime
     main_window.ui  Welcome page and project workspace, with placeholder containers
     main_window.py  New/open/save project, project settings, recent projects list
