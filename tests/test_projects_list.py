@@ -8,6 +8,7 @@ from ffmpeg_ui.app import load_main_window
 from ffmpeg_ui.core.binaries import FFmpegInstall, InstallRegistry
 from ffmpeg_ui.core.project import Project
 from ffmpeg_ui.core.settings import AppSettings
+from ffmpeg_ui.ui import project_dialog
 from ffmpeg_ui.ui.main_window import PROJECT_PAGE
 from ffmpeg_ui.ui.project_dialog import ProjectDialog
 
@@ -126,7 +127,7 @@ def test_new_project_remembers_folders(qtbot, monkeypatch, install, tmp_path):
         starts.append(start)
         return str(src if "Source" in title else out)
 
-    monkeypatch.setattr(QFileDialog, "getExistingDirectory", staticmethod(choose_dir))
+    monkeypatch.setattr(project_dialog, "choose_directory", choose_dir)
     monkeypatch.setattr(
         QFileDialog,
         "getOpenFileNames",
