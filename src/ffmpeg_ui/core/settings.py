@@ -31,6 +31,10 @@ class AppSettings:
     scan_source_on_select: bool = False
     # Project files opened or created most recently, newest first.
     recent_projects: list[str] = field(default_factory=list)
+    # Folders last chosen in the app's dialogs, by purpose: "source",
+    # "destination", "project" (where project files are saved and opened)
+    # and "add_files". Dialogs start there next time.
+    last_dirs: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path | None = None) -> AppSettings:
@@ -49,6 +53,16 @@ class AppSettings:
         path = str(Path(path))
         self.recent_projects = [path] + [p for p in self.recent_projects if p != path]
         del self.recent_projects[MAX_RECENT_PROJECTS:]
+
+    def remove_recent_project(self, path: Path | str) -> None:
+        self.recent_projects = [p for p in self.recent_projects if p != str(Path(path))]
+
+    def last_dir(self, purpose: str, fallback: str = "") -> str:
+        """The folder last chosen for ``purpose``, or ``fallback`` if none was."""
+        return self.last_dirs.get(purpose) or fallback
+
+    def remember_dir(self, purpose: str, path: Path | str) -> None:
+        self.last_dirs[purpose] = str(path)
 
     def save(self, path: Path | None = None) -> None:
         path = Path(path) if path else default_settings_path()

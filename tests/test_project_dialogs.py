@@ -67,16 +67,16 @@ def test_new_project_is_prefilled_from_settings(qtbot, installs, defaults, tmp_p
     assert dialog.source_edit.text() == defaults.default_source_dir
     assert dialog.destination_edit.text() == defaults.default_destination_dir
     assert dialog.selected_install() == installs[1]
-    assert dialog.name_edit.text() == "Holiday"
+    assert dialog.name_edit.text() == "New Project"
     assert file_names(dialog) == ["a.mp4", "b.mkv", "extras/c.mov"]
-    assert dialog.project_file_path() == tmp_path / "out" / "Holiday.ffproj"
+    assert dialog.project_file_path() == tmp_path / "out" / "New Project.ffproj"
     assert ok_enabled(dialog)
 
 
 def test_new_project_without_defaults_needs_input(qtbot, installs):
     dialog = ProjectDialog()
     qtbot.addWidget(dialog.dialog)
-    assert dialog.name_edit.text() == "" and file_names(dialog) == []
+    assert dialog.name_edit.text() == "New Project" and file_names(dialog) == []
     assert not ok_enabled(dialog)
     assert "Add at least one source file." in dialog.problems()
 
@@ -95,7 +95,7 @@ def test_changing_source_rescans(qtbot, installs, defaults, media):
     dialog.source_edit.setText(str(media / "extras"))
     dialog.source_edit.editingFinished.emit()
     assert file_names(dialog) == ["c.mov"]
-    assert dialog.name_edit.text() == "extras"
+    assert dialog.name_edit.text() == "New Project"
 
 
 def test_ok_saves_checked_files_only(qtbot, installs, defaults, tmp_path):
@@ -105,7 +105,7 @@ def test_ok_saves_checked_files_only(qtbot, installs, defaults, tmp_path):
     dialog.install_combo.setCurrentIndex(0)
     dialog.accept()
     assert dialog.accepted
-    assert dialog.project_path == tmp_path / "out" / "Holiday.ffproj"
+    assert dialog.project_path == tmp_path / "out" / "New Project.ffproj"
     saved = Project.load(dialog.project_path)
     assert [f.path.as_posix() for f in saved.files] == ["a.mp4", "extras/c.mov"]
     assert all(f.operation is Operation.TRANSCODE for f in saved.files)
@@ -121,12 +121,12 @@ def test_new_project_opens_in_main_window(qtbot, monkeypatch, installs, defaults
     window.findChild(QAction, "actionNewProject").trigger()
 
     assert window.projects.stack.currentIndex() == PROJECT_PAGE
-    assert window.findChild(QLabel, "projectNameValue").text() == "Holiday"
+    assert window.findChild(QLabel, "projectNameValue").text() == "New Project"
     assert window.findChild(QLabel, "installValue").text() == "Two"
     tree = window.projects.files_tree
     assert tree.topLevelItemCount() == 3
     assert tree.topLevelItem(0).text(1) == "Transcode whole file"
-    assert AppSettings.load().recent_projects == [str(tmp_path / "out" / "Holiday.ffproj")]
+    assert AppSettings.load().recent_projects == [str(tmp_path / "out" / "New Project.ffproj")]
     assert window.findChild(QAction, "actionSaveProject").isEnabled()
 
 
@@ -151,9 +151,9 @@ def test_open_project_from_menu_and_recent_list(qtbot, monkeypatch, installs, me
     # A fresh window lists it under recent projects and opens it from there.
     window2 = load_main_window()
     qtbot.addWidget(window2)
-    recent = window2.projects.recent_list
+    recent = window2.projects.projects_list
     assert recent.count() == 1
-    recent.itemActivated.emit(recent.item(0))
+    recent.itemClicked.emit(recent.item(0))
     assert window2.projects.project == project
 
 
@@ -281,13 +281,13 @@ def test_source_is_not_scanned_by_default(qtbot, installs, defaults, media):
     defaults.save()
     dialog = ProjectDialog()
     qtbot.addWidget(dialog.dialog)
-    assert dialog.name_edit.text() == "Holiday"
+    assert dialog.name_edit.text() == "New Project"
     assert file_names(dialog) == []
     assert not ok_enabled(dialog)
 
     dialog.source_edit.setText(str(media / "extras"))
     dialog.source_edit.editingFinished.emit()
-    assert file_names(dialog) == [] and dialog.name_edit.text() == "extras"
+    assert file_names(dialog) == []
 
     dialog.dialog.findChild(QPushButton, "rescanButton").click()
     assert file_names(dialog) == ["c.mov"]
