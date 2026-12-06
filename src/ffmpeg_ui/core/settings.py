@@ -18,6 +18,18 @@ from ffmpeg_ui.core.binaries import APP_NAME
 MAX_RECENT_PROJECTS = 10
 
 
+def videos_dir() -> str:
+    """The user's Videos folder, or "" if it does not exist.
+
+    On Linux Qt reads XDG_VIDEOS_DIR from user-dirs.dirs (xdg-user-dirs),
+    falling back to ~/Videos; other systems use their own Movies/Videos folder.
+    """
+    from PySide6.QtCore import QStandardPaths
+
+    path = QStandardPaths.writableLocation(QStandardPaths.MoviesLocation)
+    return path if path and Path(path).is_dir() else ""
+
+
 def default_settings_path() -> Path:
     return Path(user_config_dir(APP_NAME)) / "settings.json"
 

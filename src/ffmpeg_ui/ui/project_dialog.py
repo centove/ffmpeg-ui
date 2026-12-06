@@ -27,8 +27,8 @@ from ffmpeg_ui.core.project import (
     SourceFile,
     scan_media_files,
 )
-from ffmpeg_ui.core.settings import AppSettings
-from ffmpeg_ui.ui import exec_and_delete, load_ui
+from ffmpeg_ui.core.settings import AppSettings, videos_dir
+from ffmpeg_ui.ui import choose_directory, exec_and_delete, load_ui
 from ffmpeg_ui.ui.file_options_dialog import FileOptionsDialog
 
 FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN = 0, 1, 2
@@ -171,20 +171,24 @@ class ProjectDialog:
             # An empty field reads as the current directory, which exists.
             problems = [p for p in problems if "must differ" not in p]
             problems.insert(0, "Source directory is empty.")
-        if not project.files:
-            problems.append("Add at least one source file.")
         return problems
 
     def revalidate(self) -> list[str]:
         problems = self.problems()
         self.validation_label.setText("\n".join(problems))
         self.validation_label.setVisible(bool(problems))
-        self.buttons.button(QDialogButtonBox.Ok).setEnabled(not problems)
         self._update_count()
         return problems
 
     def accept(self) -> None:
-        if self.revalidate():
+        # OK stays enabled: a disabled OK gave no hint why nothing happened.
+        problems = self.revalidate()
+        if problems:
+            QMessageBox.warning(
+                self.dialog,
+                self.dialog.windowTitle(),
+                "Please fix these first:\n\n" + "\n".join(f"• {p}" for p in problems),
+            )
             return
         project = self.build_project()
         if self.editing is not None:
@@ -277,8 +281,11 @@ class ProjectDialog:
 
     def _prefill_new(self) -> None:
         settings = self.app_settings
-        # The Settings defaults win; without one, use the folder chosen last time.
-        self.source_edit.setText(settings.default_source_dir or settings.last_dir("source"))
+        # The Settings defaults win; without one, use the folder chosen last
+        # time, and for the source, the user's Videos folder.
+        self.source_edit.setText(
+            settings.default_source_dir or settings.last_dir("source") or videos_dir()
+        )
         self.destination_edit.setText(
             settings.default_destination_dir or settings.last_dir("destination")
         )
@@ -409,7 +416,7 @@ class ProjectDialog:
 
     def _browse_dir(self, edit: QLineEdit, title: str, purpose: str) -> bool:
         start = edit.text().strip() or self.app_settings.last_dir(purpose)
-        path = QFileDialog.getExistingDirectory(self.dialog, title, start)
+        path = choose_directory(self.dialog, title, start)
         if path:
             edit.setText(path)
             self._remember_dir(purpose, path)

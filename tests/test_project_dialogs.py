@@ -10,6 +10,7 @@ from ffmpeg_ui.core.binaries import FFmpegInstall, InstallRegistry
 from ffmpeg_ui.core.project import Operation, Project
 from ffmpeg_ui.core.settings import AppSettings
 from ffmpeg_ui.ui import main_window as main_window_module
+from ffmpeg_ui.ui import project_dialog as project_dialog_module
 from ffmpeg_ui.ui.file_options_dialog import SAME_AS_SOURCE, FileOptionsDialog
 from ffmpeg_ui.ui.main_window import PROJECT_PAGE, STATUS_COLUMN, WELCOME_PAGE
 from ffmpeg_ui.ui.project_dialog import DESTINATION_COLUMN, FILE_COLUMN, ProjectDialog
@@ -73,19 +74,39 @@ def test_new_project_is_prefilled_from_settings(qtbot, installs, defaults, tmp_p
     assert ok_enabled(dialog)
 
 
-def test_new_project_without_defaults_needs_input(qtbot, installs):
+def test_new_project_without_defaults_needs_input(qtbot, monkeypatch, installs):
+    warnings = []
+    monkeypatch.setattr(
+        project_dialog_module.QMessageBox,
+        "warning",
+        staticmethod(lambda *a, **k: warnings.append(a[2]) or QMessageBox.Ok),
+    )
     dialog = ProjectDialog()
     qtbot.addWidget(dialog.dialog)
     assert dialog.name_edit.text() == "New Project" and file_names(dialog) == []
-    assert not ok_enabled(dialog)
-    assert "Add at least one source file." in dialog.problems()
+    # OK stays clickable and says what is missing instead of doing nothing.
+    assert ok_enabled(dialog)
+    dialog.buttons.button(QDialogButtonBox.Ok).click()
+    assert not dialog.accepted and dialog.project_path is None
+    assert "Source directory is empty." in warnings[0]
+    assert "Destination directory is empty." in warnings[0]
 
 
-def test_same_source_and_destination_disables_ok(qtbot, installs, defaults):
+def test_new_project_without_files_is_saved(qtbot, installs, defaults):
+    defaults.scan_source_on_select = False
+    defaults.save()
+    dialog = ProjectDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert file_names(dialog) == [] and dialog.problems() == []
+    dialog.buttons.button(QDialogButtonBox.Ok).click()
+    assert dialog.accepted and Project.load(dialog.project_path).files == []
+
+
+def test_same_source_and_destination_is_a_problem(qtbot, installs, defaults):
     dialog = ProjectDialog()
     qtbot.addWidget(dialog.dialog)
     dialog.destination_edit.setText(defaults.default_source_dir)
-    assert not ok_enabled(dialog)
+    assert any("must differ" in p for p in dialog.problems())
     assert "must differ" in dialog.validation_label.text()
 
 
@@ -283,7 +304,6 @@ def test_source_is_not_scanned_by_default(qtbot, installs, defaults, media):
     qtbot.addWidget(dialog.dialog)
     assert dialog.name_edit.text() == "New Project"
     assert file_names(dialog) == []
-    assert not ok_enabled(dialog)
 
     dialog.source_edit.setText(str(media / "extras"))
     dialog.source_edit.editingFinished.emit()
@@ -291,7 +311,6 @@ def test_source_is_not_scanned_by_default(qtbot, installs, defaults, media):
 
     dialog.dialog.findChild(QPushButton, "rescanButton").click()
     assert file_names(dialog) == ["c.mov"]
-    assert ok_enabled(dialog)
 
 
 def test_scan_preference_in_settings_window(qtbot):
@@ -379,3 +398,52 @@ def test_format_helpers():
     assert format_size(1536) == "1.5 KiB"
     assert format_bit_rate(128000) == "128 kb/s"
     assert format_bit_rate(4_500_000) == "4.5 Mb/s"
+
+
+def test_source_defaults_to_videos_folder(qtbot, monkeypatch, installs, tmp_path):
+    videos = tmp_path / "Videos"
+    videos.mkdir()
+    monkeypatch.setattr(project_dialog_module, "videos_dir", lambda: str(videos))
+    dialog = ProjectDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert dialog.source_edit.text() == str(videos)
+
+    AppSettings(default_source_dir=str(tmp_path)).save()
+    dialog = ProjectDialog()
+    qtbot.addWidget(dialog.dialog)
+    assert dialog.source_edit.text() == str(tmp_path)
+
+
+def test_videos_dir_follows_xdg_user_dirs(tmp_path, monkeypatch):
+    import sys
+
+    if not sys.platform.startswith("linux"):
+        pytest.skip("xdg-user-dirs is Linux only")
+    from ffmpeg_ui.core import settings as settings_module
+
+    films = tmp_path / "home" / "Filme"
+    films.mkdir(parents=True)
+    (tmp_path / "user-dirs.dirs").write_text('XDG_VIDEOS_DIR="$HOME/Filme"\n')
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert settings_module.videos_dir() == str(films)
+
+
+def test_choose_directory_has_new_folder_button(qtbot, monkeypatch, tmp_path):
+    from PySide6.QtWidgets import QFileDialog, QToolButton
+
+    from ffmpeg_ui.ui import choose_directory
+
+    seen = {}
+
+    def fake_exec(self):
+        button = self.findChild(QToolButton, "newFolderButton")
+        seen["text"] = button.text()
+        seen["visible"] = not button.isHidden()
+        seen["native"] = not self.testOption(QFileDialog.DontUseNativeDialog)
+        self.selectFile(str(tmp_path))
+        return QFileDialog.Accepted
+
+    monkeypatch.setattr(QFileDialog, "exec", fake_exec)
+    assert choose_directory(None, "Pick", str(tmp_path)) == str(tmp_path)
+    assert seen == {"text": "New Folder", "visible": True, "native": False}

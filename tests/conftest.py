@@ -25,6 +25,10 @@ def config_dir(tmp_path_factory, monkeypatch):
     path = tmp_path_factory.mktemp("config")
     monkeypatch.setattr(binaries, "default_registry_path", lambda: path / "installs.json")
     monkeypatch.setattr(settings, "default_settings_path", lambda: path / "settings.json")
+    # Tests must not pick up the machine's own Videos folder.
+    from ffmpeg_ui.ui import project_dialog
+
+    monkeypatch.setattr(project_dialog, "videos_dir", lambda: "")
     return path
 
 

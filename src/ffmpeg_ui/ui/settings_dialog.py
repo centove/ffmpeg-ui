@@ -21,8 +21,8 @@ from PySide6.QtWidgets import (
 )
 
 from ffmpeg_ui.core.binaries import FFmpegError, FFmpegInstall, InstallRegistry
-from ffmpeg_ui.core.settings import AppSettings
-from ffmpeg_ui.ui import exec_and_delete, load_ui
+from ffmpeg_ui.core.settings import AppSettings, videos_dir
+from ffmpeg_ui.ui import choose_directory, exec_and_delete, load_ui
 
 GENERAL_TAB = "generalTab"
 INSTALLS_TAB = "installsTab"
@@ -74,6 +74,8 @@ class SettingsDialog:
         buttons.rejected.connect(self.dialog.reject)
 
         self.source_edit.setText(self.settings.default_source_dir)
+        if videos_dir():
+            self.source_edit.setPlaceholderText(f"Your Videos folder ({videos_dir()})")
         self.destination_edit.setText(self.settings.default_destination_dir)
         self.scan_check.setChecked(self.settings.scan_source_on_select)
         if not self.registry.installs:
@@ -185,6 +187,6 @@ class SettingsDialog:
     # General tab
 
     def _browse_dir(self, edit: QLineEdit, title: str) -> None:
-        path = QFileDialog.getExistingDirectory(self.dialog, title, edit.text())
+        path = choose_directory(self.dialog, title, edit.text())
         if path:
             edit.setText(path)

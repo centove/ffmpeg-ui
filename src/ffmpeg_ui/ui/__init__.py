@@ -43,3 +43,32 @@ def exec_and_delete(dialog) -> int:
         return dialog.exec()
     finally:
         dialog.deleteLater()
+
+
+def choose_directory(parent, title: str, start: str = "") -> str:
+    """Ask for a folder. Returns "" if the user cancels.
+
+    Uses Qt's own folder dialog rather than the desktop's, so it always has
+    a labelled "New Folder" button for creating the folder on the spot.
+    """
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QFileDialog, QToolButton
+
+    dialog = QFileDialog(parent, title, start)
+    dialog.setFileMode(QFileDialog.Directory)
+    dialog.setOption(QFileDialog.ShowDirsOnly, True)
+    dialog.setOption(QFileDialog.DontUseNativeDialog, True)
+    new_folder = dialog.findChild(QToolButton, "newFolderButton")
+    if new_folder is not None:
+        # The built in button is an easy to miss icon; give it a label too.
+        new_folder.setText("New Folder")
+        new_folder.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        new_folder.setAutoRaise(False)
+        new_folder.setMinimumSize(0, 0)
+        new_folder.setMaximumSize(16777215, 16777215)
+    try:
+        if dialog.exec() and dialog.selectedFiles():
+            return dialog.selectedFiles()[0]
+        return ""
+    finally:
+        dialog.deleteLater()
