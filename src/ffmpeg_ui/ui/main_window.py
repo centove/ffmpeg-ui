@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 from ffmpeg_ui import __version__
 from ffmpeg_ui.core.project import Project, SourceFile
 from ffmpeg_ui.core.settings import AppSettings
-from ffmpeg_ui.ui.output_options_dialog import OutputOptionsDialog
+from ffmpeg_ui.ui.file_options_dialog import FileOptionsDialog
 from ffmpeg_ui.ui.project_dialog import PROJECT_FILTER, ProjectDialog
 
 WELCOME_PAGE, PROJECT_PAGE = 0, 1
@@ -52,7 +52,7 @@ class ProjectController(QObject):
         self.recent_list: QListWidget = find(QListWidget, "recentProjectsList")
         self.save_action: QAction = find(QAction, "actionSaveProject")
         self.settings_action: QAction = find(QAction, "actionProjectSettings")
-        self.options_button: QPushButton = find(QPushButton, "fileOutputOptionsButton")
+        self.options_button: QPushButton = find(QPushButton, "fileOptionsButton")
 
         header = self.files_tree.header()
         header.setStretchLastSection(False)
@@ -67,8 +67,8 @@ class ProjectController(QObject):
         self.settings_action.triggered.connect(self.edit_project)
         find(QPushButton, "newProjectButton").clicked.connect(self.new_project)
         find(QPushButton, "openProjectButton").clicked.connect(self.open_project_dialog)
-        self.options_button.clicked.connect(self.edit_output_options)
-        self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_output_options())
+        self.options_button.clicked.connect(self.edit_file_options)
+        self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_file_options())
         self.files_tree.itemSelectionChanged.connect(self._update_actions)
         self.recent_list.itemActivated.connect(
             lambda item: self.open_path(Path(item.data(Qt.UserRole)))
@@ -130,7 +130,7 @@ class ProjectController(QObject):
         self.show_project(self.project, self.project_path)
         return self.save_project()
 
-    def edit_output_options(self) -> bool:
+    def edit_file_options(self) -> bool:
         """Edit the operation and output format of the selected files, then save."""
         if self.project is None:
             return False
@@ -138,7 +138,13 @@ class ProjectController(QObject):
         sources = [item.data(FILE_COLUMN, Qt.UserRole) for item in items]
         if not sources:
             return False
-        dialog = OutputOptionsDialog(sources, self.project.output_path, self.window)
+        dialog = FileOptionsDialog(
+            sources,
+            self.project.output_path,
+            self.window,
+            install=self.project.install,
+            absolute_path=self.project.absolute_path,
+        )
         dialog.exec()
         if not dialog.accepted:
             return False

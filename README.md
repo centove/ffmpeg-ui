@@ -80,7 +80,7 @@ src/ffmpeg_ui/
     main_window.py  New/open/save project, project settings, recent projects list
     new_project_dialog.ui  Name, folders, ffmpeg install, source files and operations
     project_dialog.py      New Project dialog (prefilled from Settings), also edits a project
-    output_options_dialog.ui/.py  Per file operation and output format (extension)
+    file_options_dialog.ui/.py  File options: file details (ffprobe), operation, output format
     settings_dialog.ui/.py Settings window: default folders, ffmpeg installs
   presets/          Starter presets (JSON)
 tests/              pytest suite; fixtures/ holds saved ffmpeg output

@@ -94,8 +94,8 @@
          <widget class="QPushButton" name="removeFilesButton"><property name="text"><string>Remove</string></property></widget>
         </item>
         <item>
-         <widget class="QPushButton" name="outputOptionsButton">
-          <property name="text"><string>Output options…</string></property>
+         <widget class="QPushButton" name="fileOptionsButton">
+          <property name="text"><string>File options…</string></property>
           <property name="toolTip"><string>Choose the operation and output format for the selected files. You can also double click a file.</string></property>
          </widget>
         </item>
