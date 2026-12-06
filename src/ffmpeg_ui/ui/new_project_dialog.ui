@@ -82,6 +82,7 @@
         <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
         <column><property name="text"><string>File</string></property></column>
         <column><property name="text"><string>Operation</string></property></column>
+        <column><property name="text"><string>Destination</string></property></column>
        </widget>
       </item>
       <item>
@@ -91,6 +92,12 @@
         </item>
         <item>
          <widget class="QPushButton" name="removeFilesButton"><property name="text"><string>Remove</string></property></widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="outputOptionsButton">
+          <property name="text"><string>Output options…</string></property>
+          <property name="toolTip"><string>Choose the operation and output format for the selected files. You can also double click a file.</string></property>
+         </widget>
         </item>
         <item>
          <widget class="QPushButton" name="rescanButton">

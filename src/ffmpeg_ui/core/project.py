@@ -35,6 +35,19 @@ MEDIA_EXTENSIONS = frozenset(
 )  # fmt: skip
 
 
+# Offered in the output options dialog; any other extension can be typed in.
+OUTPUT_EXTENSIONS = (
+    ".mp4", ".mkv", ".mov", ".webm", ".avi", ".ts", ".m4v",
+    ".mp3", ".m4a", ".aac", ".flac", ".opus", ".ogg", ".wav",
+)  # fmt: skip
+
+
+def normalize_extension(text: str) -> str:
+    """``"MP4"``, ``".mp4"`` and ``" mp4 "`` all become ``".mp4"``. Empty stays empty."""
+    text = text.strip().lower().lstrip(".")
+    return f".{text}" if text else ""
+
+
 class Operation(str, Enum):
     """What to do with a source file. More operations (trim, extract audio, ...) come later."""
 
@@ -58,13 +71,19 @@ class SourceFile:
 
     path: Path
     operation: Operation = Operation.TRANSCODE
+    # Extension of the result, e.g. ".mkv". Empty keeps the source file's extension.
+    output_extension: str = ""
     # Per file settings for the operation. Filled in by later steps.
     options: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.output_extension = normalize_extension(self.output_extension)
 
     def to_dict(self) -> dict:
         return {
             "path": self.path.as_posix(),
             "operation": self.operation.value,
+            "output_extension": self.output_extension,
             "options": self.options,
         }
 
@@ -73,6 +92,7 @@ class SourceFile:
         return cls(
             Path(data["path"]),
             Operation(data.get("operation", Operation.TRANSCODE.value)),
+            data.get("output_extension", ""),
             data.get("options", {}),
         )
 
@@ -111,8 +131,14 @@ class Project:
         return source.path if source.path.is_absolute() else self.source_dir / source.path
 
     def output_path(self, source: SourceFile) -> Path:
-        """Where the result for ``source`` goes: same relative path, under the destination."""
+        """Where the result for ``source`` goes.
+
+        The same relative path under the destination, with the file's output
+        extension if one is set.
+        """
         rel = source.path if not source.path.is_absolute() else Path(source.path.name)
+        if source.output_extension:
+            rel = rel.with_name(rel.stem + source.output_extension)
         return self.destination_dir / rel
 
     def relative_to_source(self, path: Path | str) -> Path:
