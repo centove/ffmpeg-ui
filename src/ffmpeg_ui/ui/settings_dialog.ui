@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>SettingsDialog</class>
+ <widget class="QDialog" name="SettingsDialog">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>640</width><height>420</height></rect>
+  </property>
+  <property name="windowTitle"><string>Settings</string></property>
+  <layout class="QVBoxLayout" name="dialogLayout">
+   <item>
+    <widget class="QTabWidget" name="settingsTabs">
+     <property name="currentIndex"><number>0</number></property>
+     <widget class="QWidget" name="generalTab">
+      <attribute name="title"><string>General</string></attribute>
+      <layout class="QVBoxLayout" name="generalLayout">
+       <item>
+        <layout class="QFormLayout" name="generalForm">
+         <item row="0" column="0">
+          <widget class="QLabel" name="defaultSourceLabel"><property name="text"><string>Default source folder:</string></property></widget>
+         </item>
+         <item row="0" column="1">
+          <layout class="QHBoxLayout" name="defaultSourceRow">
+           <item><widget class="QLineEdit" name="defaultSourceEdit"/></item>
+           <item>
+            <widget class="QPushButton" name="browseDefaultSourceButton"><property name="text"><string>Browse…</string></property></widget>
+           </item>
+          </layout>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="defaultDestinationLabel"><property name="text"><string>Default output folder:</string></property></widget>
+         </item>
+         <item row="1" column="1">
+          <layout class="QHBoxLayout" name="defaultDestinationRow">
+           <item><widget class="QLineEdit" name="defaultDestinationEdit"/></item>
+           <item>
+            <widget class="QPushButton" name="browseDefaultDestinationButton"><property name="text"><string>Browse…</string></property></widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="generalSpacer">
+         <property name="orientation"><enum>Qt::Vertical</enum></property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="installsTab">
+      <attribute name="title"><string>ffmpeg installs</string></attribute>
+      <layout class="QVBoxLayout" name="installsLayout">
+       <item>
+        <layout class="QHBoxLayout" name="installsRow">
+         <item>
+          <widget class="QListWidget" name="installsList"/>
+         </item>
+         <item>
+          <layout class="QVBoxLayout" name="installButtons">
+           <item>
+            <widget class="QPushButton" name="addInstallButton"><property name="text"><string>Add…</string></property></widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="detectInstallButton"><property name="text"><string>Detect on PATH</string></property></widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="removeInstallButton"><property name="text"><string>Remove</string></property></widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="defaultInstallButton"><property name="text"><string>Set as default</string></property></widget>
+           </item>
+           <item>
+            <spacer name="installButtonsSpacer">
+             <property name="orientation"><enum>Qt::Vertical</enum></property>
+            </spacer>
+           </item>
+          </layout>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="installDetailsLabel">
+         <property name="wordWrap"><bool>true</bool></property>
+         <property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
