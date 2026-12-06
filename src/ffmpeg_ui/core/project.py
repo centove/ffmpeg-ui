@@ -48,10 +48,7 @@ class Project:
             "name": self.name,
             "source_dir": str(self.source_dir),
             "destination_dir": str(self.destination_dir),
-            "install": {
-                "ffmpeg": str(self.install.ffmpeg),
-                "ffprobe": str(self.install.ffprobe) if self.install.ffprobe else None,
-            },
+            "install": self.install.to_dict(),
             "settings": self.settings,
         }
 
@@ -60,15 +57,11 @@ class Project:
         version = data.get("format_version", 1)
         if version > FORMAT_VERSION:
             raise ValueError(f"Project file format {version} is newer than this app supports.")
-        install = data["install"]
         return cls(
             name=data["name"],
             source_dir=Path(data["source_dir"]),
             destination_dir=Path(data["destination_dir"]),
-            install=FFmpegInstall(
-                Path(install["ffmpeg"]),
-                Path(install["ffprobe"]) if install.get("ffprobe") else None,
-            ),
+            install=FFmpegInstall.from_dict(data["install"]),
             settings=data.get("settings", {}),
         )
 
