@@ -32,6 +32,21 @@ from ffmpeg_ui.ui import exec_and_delete, load_ui
 from ffmpeg_ui.ui.file_options_dialog import FileOptionsDialog
 
 FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN = 0, 1, 2
+DEFAULT_PROJECT_NAME = "New Project"
+
+
+def remember_dirs(settings_path: Path | None, dirs: dict[str, Path | str]) -> None:
+    """Save folders the user chose (see ``AppSettings.last_dirs``). Errors are ignored."""
+    settings = AppSettings.load(settings_path)
+    for purpose, path in dirs.items():
+        if str(path).strip():
+            settings.remember_dir(purpose, path)
+    try:
+        settings.save(settings_path)
+    except OSError:
+        pass
+
+
 PROJECT_FILTER = f"ffmpeg-ui projects (*{PROJECT_SUFFIX})"
 
 
@@ -84,7 +99,7 @@ class ProjectDialog:
 
         find(QPushButton, "browseSourceButton").clicked.connect(self._browse_source)
         find(QPushButton, "browseDestinationButton").clicked.connect(
-            lambda: self._browse_dir(self.destination_edit, "Destination directory")
+            lambda: self._browse_dir(self.destination_edit, "Destination directory", "destination")
         )
         find(QPushButton, "browseProjectFileButton").clicked.connect(self._browse_project_file)
         find(QPushButton, "manageInstallsButton").clicked.connect(self._manage_installs)
@@ -152,6 +167,10 @@ class ProjectDialog:
         problems = project.validate()
         if not self.destination_edit.text().strip():
             problems = [p for p in problems if "must differ" not in p]
+        if not self.source_edit.text().strip():
+            # An empty field reads as the current directory, which exists.
+            problems = [p for p in problems if "must differ" not in p]
+            problems.insert(0, "Source directory is empty.")
         if not project.files:
             problems.append("Add at least one source file.")
         return problems
@@ -173,6 +192,7 @@ class ProjectDialog:
             for name in ("name", "source_dir", "destination_dir", "install", "files"):
                 setattr(self.editing, name, getattr(project, name))
             self.project = self.editing
+            self._remember_dirs(project)
             self.accepted = True
             self.dialog.accept()
             return
@@ -184,6 +204,8 @@ class ProjectDialog:
         except OSError as exc:
             QMessageBox.warning(self.dialog, "New project", f"Could not save the project:\n{exc}")
             return
+        self._remember_dirs(project)
+        self._remember_dir("project", self.project_path.parent)
         self.project = project
         self.accepted = True
         self.dialog.accept()
@@ -254,14 +276,18 @@ class ProjectDialog:
     # ----------------------------------------------------------------- private
 
     def _prefill_new(self) -> None:
-        self.source_edit.setText(self.app_settings.default_source_dir)
-        self.destination_edit.setText(self.app_settings.default_destination_dir)
+        settings = self.app_settings
+        # The Settings defaults win; without one, use the folder chosen last time.
+        self.source_edit.setText(settings.default_source_dir or settings.last_dir("source"))
+        self.destination_edit.setText(
+            settings.default_destination_dir or settings.last_dir("destination")
+        )
+        self.name_edit.setText(DEFAULT_PROJECT_NAME)
         self._fill_installs()
         source = self.source_edit.text().strip()
         if source:
             self._current_source = Path(source)
-            self.name_edit.setText(Path(source).name)
-            if self.app_settings.scan_source_on_select:
+            if settings.scan_source_on_select:
                 self.scan_source()
 
     def _prefill_from(self, project: Project) -> None:
@@ -346,8 +372,11 @@ class ProjectDialog:
         return path if path.is_absolute() else Path(self.source_edit.text().strip()) / path
 
     def _default_project_file(self) -> Path:
-        name = self.name_edit.text().strip() or "project"
-        base = self.destination_edit.text().strip() or self.source_edit.text().strip()
+        """``<name>.ffproj`` in the folder projects were last saved to, else the destination."""
+        name = self.name_edit.text().strip() or DEFAULT_PROJECT_NAME
+        base = self.app_settings.last_dir(
+            "project", self.destination_edit.text().strip() or self.source_edit.text().strip()
+        )
         return Path(base) / f"{name}{PROJECT_SUFFIX}"
 
     def _fields_changed(self) -> None:
@@ -368,10 +397,6 @@ class ProjectDialog:
         for item in rows:
             if not item.data(FILE_COLUMN, Qt.UserRole).path.is_absolute():
                 self.files_tree.takeTopLevelItem(self.files_tree.indexOfTopLevelItem(item))
-        if not self.name_edit.text().strip() or (
-            self._current_source is not None and self.name_edit.text() == self._current_source.name
-        ):
-            self.name_edit.setText(Path(text).name)
         self._current_source = Path(text)
         if self.app_settings.scan_source_on_select:
             self.scan_source()
@@ -379,13 +404,15 @@ class ProjectDialog:
             self.revalidate()
 
     def _browse_source(self) -> None:
-        if self._browse_dir(self.source_edit, "Source directory"):
+        if self._browse_dir(self.source_edit, "Source directory", "source"):
             self._source_changed()
 
-    def _browse_dir(self, edit: QLineEdit, title: str) -> bool:
-        path = QFileDialog.getExistingDirectory(self.dialog, title, edit.text())
+    def _browse_dir(self, edit: QLineEdit, title: str, purpose: str) -> bool:
+        start = edit.text().strip() or self.app_settings.last_dir(purpose)
+        path = QFileDialog.getExistingDirectory(self.dialog, title, start)
         if path:
             edit.setText(path)
+            self._remember_dir(purpose, path)
         return bool(path)
 
     def _browse_project_file(self) -> None:
@@ -395,12 +422,25 @@ class ProjectDialog:
         if path:
             self.project_file_edit.setText(path)
             self._project_file_touched = True
+            self._remember_dir("project", Path(path).parent)
 
     def _add_files_dialog(self) -> None:
-        paths, _ = QFileDialog.getOpenFileNames(
-            self.dialog, "Add source files", self.source_edit.text().strip()
-        )
+        start = self.app_settings.last_dir("add_files", self.source_edit.text().strip())
+        paths, _ = QFileDialog.getOpenFileNames(self.dialog, "Add source files", start)
+        if paths:
+            self._remember_dir("add_files", Path(paths[0]).parent)
         self._add_paths(paths)
+
+    def _remember_dir(self, purpose: str, path: Path | str) -> None:
+        """Record a chosen folder in the app settings right away."""
+        remember_dirs(self.settings_path, {purpose: path})
+        self.app_settings.remember_dir(purpose, path)
+
+    def _remember_dirs(self, project: Project) -> None:
+        remember_dirs(
+            self.settings_path,
+            {"source": project.source_dir, "destination": project.destination_dir},
+        )
 
     def _add_paths(self, paths: list[str]) -> None:
         source_dir = Path(self.source_edit.text().strip())

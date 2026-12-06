@@ -24,7 +24,7 @@ from ffmpeg_ui import __version__
 from ffmpeg_ui.core.project import Project, SourceFile
 from ffmpeg_ui.core.settings import AppSettings
 from ffmpeg_ui.ui.file_options_dialog import FileOptionsDialog
-from ffmpeg_ui.ui.project_dialog import PROJECT_FILTER, ProjectDialog
+from ffmpeg_ui.ui.project_dialog import PROJECT_FILTER, ProjectDialog, remember_dirs
 
 WELCOME_PAGE, PROJECT_PAGE = 0, 1
 FILE_COLUMN, OPERATION_COLUMN, DESTINATION_COLUMN, DURATION_COLUMN, STATUS_COLUMN = range(5)
@@ -45,12 +45,17 @@ class ProjectController(QObject):
         self.settings_path = settings_path
         self.project: Project | None = None
         self.project_path: Path | None = None
+        # Projects opened in this session, by resolved file path, so switching
+        # back to one keeps it as it was.
+        self.open_projects: dict[str, Project] = {}
 
         find = window.findChild
         self.stack: QStackedWidget = find(QStackedWidget, "mainStack")
         self.files_tree: QTreeWidget = find(QTreeWidget, "sourceFilesTree")
-        self.recent_list: QListWidget = find(QListWidget, "recentProjectsList")
+        self.projects_list: QListWidget = find(QListWidget, "projectsList")
         self.save_action: QAction = find(QAction, "actionSaveProject")
+        self.save_as_action: QAction = find(QAction, "actionSaveProjectAs")
+        self.remove_action: QAction = find(QAction, "actionRemoveFromList")
         self.settings_action: QAction = find(QAction, "actionProjectSettings")
         self.options_button: QPushButton = find(QPushButton, "fileOptionsButton")
 
@@ -64,18 +69,20 @@ class ProjectController(QObject):
         find(QAction, "actionNewProject").triggered.connect(self.new_project)
         find(QAction, "actionOpenProject").triggered.connect(self.open_project_dialog)
         self.save_action.triggered.connect(self.save_project)
+        self.save_as_action.triggered.connect(self.save_project_as)
         self.settings_action.triggered.connect(self.edit_project)
         find(QPushButton, "newProjectButton").clicked.connect(self.new_project)
         find(QPushButton, "openProjectButton").clicked.connect(self.open_project_dialog)
         self.options_button.clicked.connect(self.edit_file_options)
         self.files_tree.itemDoubleClicked.connect(lambda *_: self.edit_file_options())
         self.files_tree.itemSelectionChanged.connect(self._update_actions)
-        self.recent_list.itemActivated.connect(
-            lambda item: self.open_path(Path(item.data(Qt.UserRole)))
-        )
+        self.projects_list.itemClicked.connect(self._project_clicked)
+        self.projects_list.itemActivated.connect(self._project_clicked)
+        self.projects_list.addAction(self.remove_action)
+        self.remove_action.triggered.connect(self._remove_selected_from_list)
 
         self._update_actions()
-        self.refresh_recent()
+        self.refresh_projects()
 
     # ------------------------------------------------------------ actions
 
@@ -87,15 +94,24 @@ class ProjectController(QObject):
         if not dialog.accepted or dialog.project_path is None:
             return None
         self.show_project(dialog.project, dialog.project_path)
+        self.window.statusBar().showMessage(f"Saved new project to {dialog.project_path}", 8000)
         return dialog.project
 
     def open_project_dialog(self) -> Project | None:
         path, _ = QFileDialog.getOpenFileName(
             self.window, "Open project", self._open_start_dir(), PROJECT_FILTER
         )
-        return self.open_path(Path(path)) if path else None
+        if not path:
+            return None
+        remember_dirs(self.settings_path, {"project": Path(path).parent})
+        return self.open_path(Path(path))
 
     def open_path(self, path: Path) -> Project | None:
+        """Show the project saved at ``path``, reusing it if it is already open."""
+        key = _key(path)
+        if key in self.open_projects:
+            self.show_project(self.open_projects[key], path)
+            return self.open_projects[key]
         try:
             project = Project.load(path)
         except (OSError, ValueError) as exc:
@@ -113,6 +129,23 @@ class ProjectController(QObject):
             QMessageBox.warning(self.window, "Save project", f"Could not save the project:\n{exc}")
             return False
         self.window.statusBar().showMessage(f"Saved {self.project_path}", 5000)
+        return True
+
+    def save_project_as(self) -> bool:
+        if self.project is None:
+            return False
+        start = str(self.project_path) if self.project_path else self._open_start_dir()
+        path, _ = QFileDialog.getSaveFileName(self.window, "Save project as", start, PROJECT_FILTER)
+        if not path:
+            return False
+        try:
+            saved = self.project.save(Path(path))
+        except OSError as exc:
+            QMessageBox.warning(self.window, "Save project", f"Could not save the project:\n{exc}")
+            return False
+        remember_dirs(self.settings_path, {"project": saved.parent})
+        self.show_project(self.project, saved)
+        self.window.statusBar().showMessage(f"Saved {saved}", 5000)
         return True
 
     def edit_project(self) -> bool:
@@ -182,18 +215,32 @@ class ProjectController(QObject):
         else:
             self.window.statusBar().clearMessage()
         if self.project_path is not None:
+            self.open_projects[_key(self.project_path)] = project
             self._remember(self.project_path)
+        else:
+            self.refresh_projects()
 
-    def refresh_recent(self) -> None:
-        self.recent_list.clear()
+    def refresh_projects(self) -> None:
+        """List recent projects, newest first, with the current one in bold."""
+        self.projects_list.clear()
+        current = _key(self.project_path) if self.project_path else None
         for path in AppSettings.load(self.settings_path).recent_projects:
-            item = QListWidgetItem(f"{Path(path).stem}    {path}")
+            key = _key(path)
+            project = self.open_projects.get(key)
+            name = project.name if project else Path(path).stem
+            item = QListWidgetItem(name)
             item.setData(Qt.UserRole, path)
             item.setToolTip(path)
+            if key == current:
+                font = item.font()
+                font.setBold(True)
+                item.setFont(font)
             if not Path(path).is_file():
+                item.setText(f"{name} (missing)")
                 item.setFlags(item.flags() & ~Qt.ItemIsEnabled)
-            self.recent_list.addItem(item)
-        self.recent_list.setVisible(self.recent_list.count() > 0)
+            self.projects_list.addItem(item)
+            if key == current:
+                self.projects_list.setCurrentItem(item)
 
     # ------------------------------------------------------------- private
 
@@ -222,6 +269,7 @@ class ProjectController(QObject):
     def _update_actions(self) -> None:
         has_project = self.project is not None
         self.save_action.setEnabled(has_project)
+        self.save_as_action.setEnabled(has_project)
         self.settings_action.setEnabled(has_project)
         self.options_button.setEnabled(has_project and bool(self.files_tree.selectedItems()))
 
@@ -231,11 +279,36 @@ class ProjectController(QObject):
         try:
             settings.save(self.settings_path)
         except OSError:
+            pass
+        self.refresh_projects()
+
+    def _project_clicked(self, item: QListWidgetItem) -> None:
+        path = Path(item.data(Qt.UserRole))
+        if self.project_path is None or _key(path) != _key(self.project_path):
+            self.open_path(path)
+
+    def _remove_selected_from_list(self) -> None:
+        item = self.projects_list.currentItem()
+        if item is None:
             return
-        self.refresh_recent()
+        path = item.data(Qt.UserRole)
+        settings = AppSettings.load(self.settings_path)
+        settings.remove_recent_project(path)
+        try:
+            settings.save(self.settings_path)
+        except OSError:
+            return
+        self.refresh_projects()
 
     def _open_start_dir(self) -> str:
         settings = AppSettings.load(self.settings_path)
-        if settings.recent_projects:
-            return str(Path(settings.recent_projects[0]).parent)
-        return settings.default_destination_dir
+        fallback = (
+            str(Path(settings.recent_projects[0]).parent)
+            if settings.recent_projects
+            else settings.default_destination_dir
+        )
+        return settings.last_dir("project", fallback)
+
+
+def _key(path: Path | str) -> str:
+    return str(Path(path).resolve())
