@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 
 from ffmpeg_ui import __version__
 from ffmpeg_ui.ui import load_ui
+from ffmpeg_ui.ui.main_window import ProjectController
 from ffmpeg_ui.ui.settings_dialog import GENERAL_TAB, INSTALLS_TAB, SettingsDialog
 
 # Named containers in main_window.ui that generated controls are inserted into.
@@ -25,6 +26,8 @@ def load_main_window() -> QMainWindow:
     window = load_ui("main_window")
     window.setWindowTitle(f"ffmpeg-ui {__version__}")
     connect_actions(window)
+    # Parented to the window, so it lives as long as the window does.
+    window.projects = ProjectController(window)
     return window
 
 

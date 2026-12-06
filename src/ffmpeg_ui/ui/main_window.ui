@@ -106,7 +106,9 @@
             <item>
              <widget class="QTreeWidget" name="sourceFilesTree">
               <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
+              <property name="rootIsDecorated"><bool>false</bool></property>
               <column><property name="text"><string>File</string></property></column>
+              <column><property name="text"><string>Operation</string></property></column>
               <column><property name="text"><string>Duration</string></property></column>
               <column><property name="text"><string>Status</string></property></column>
              </widget>

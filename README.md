@@ -5,14 +5,16 @@ transcoding and manipulating media files easy, without needing to know
 ffmpeg's command line.
 
 > **Status:** early development. The core (ffmpeg installs, option parsing,
-> ffprobe, background jobs) is in place. The user interface features below
-> are still to come.
+> ffprobe, background jobs) is in place, along with the Settings window and
+> creating, opening and editing projects. Option controls and running jobs
+> from the UI are still to come.
 
 ## What makes it different
 
 - **Project based.** Start a project by choosing a source directory, a
   destination directory and the ffmpeg/ffprobe install the project is built
-  for. The source files are listed for you, outputs land in the destination,
+  for. The source files are listed for you, each with the operation to run
+  on it (for now: transcode the whole file), outputs land in the destination,
   and the project is saved as a `.ffproj` file you can reopen later.
 - **Adapts to your ffmpeg build.** The app reads what your ffmpeg supports by
   running `ffmpeg -encoders`, `-filters`, `-h encoder=…` and friends, and
@@ -65,16 +67,19 @@ src/ffmpeg_ui/
   app.py            Application entry point; loads the main window, wires menus
   core/             No GUI code here
     binaries.py     Finding and managing ffmpeg/ffprobe installs
-    project.py      Project model (source, destination, install), saved as .ffproj
+    project.py      Project model (source, destination, install, source files
+                    and their operations), saved as .ffproj
     capabilities.py Parsing `ffmpeg -h` output into an option model
     cache.py        Per-build on-disk cache of ffmpeg help output
     probe.py        Reading media file info with ffprobe
     command.py      Output plan (per-stream mapping and settings) to ffmpeg args
     jobs.py         Threaded job runner and progress parsing
-    settings.py     App preferences (default folders), saved as settings.json
+    settings.py     App preferences (default folders, recent projects), saved as settings.json
   ui/               Qt Designer .ui layouts, loaded at runtime
     main_window.ui  Welcome page and project workspace, with placeholder containers
-    new_project_dialog.ui  Name, source and destination dirs, ffmpeg install
+    main_window.py  New/open/save project, project settings, recent projects list
+    new_project_dialog.ui  Name, folders, ffmpeg install, source files and operations
+    project_dialog.py      New Project dialog (prefilled from Settings), also edits a project
     settings_dialog.ui/.py Settings window: default folders, ffmpeg installs
   presets/          Starter presets (JSON)
 tests/              pytest suite; fixtures/ holds saved ffmpeg output

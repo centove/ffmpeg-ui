@@ -5,18 +5,9 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDialog
 
 from ffmpeg_ui.app import load_main_window
-from ffmpeg_ui.core import binaries, settings
 from ffmpeg_ui.core.binaries import FFmpegInstall, InstallRegistry
 from ffmpeg_ui.core.settings import AppSettings
 from ffmpeg_ui.ui.settings_dialog import GENERAL_TAB, INSTALLS_TAB, SettingsDialog
-
-
-@pytest.fixture(autouse=True)
-def config_dir(tmp_path, monkeypatch):
-    """Keep every test away from the real user config directory."""
-    monkeypatch.setattr(binaries, "default_registry_path", lambda: tmp_path / "installs.json")
-    monkeypatch.setattr(settings, "default_settings_path", lambda: tmp_path / "settings.json")
-    return tmp_path
 
 
 def test_app_settings_round_trip(config_dir):
